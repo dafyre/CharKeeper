@@ -8,6 +8,7 @@ require dirname(__DIR__) . '/src/encounters.php';
 require dirname(__DIR__) . '/src/portraits.php';
 require dirname(__DIR__) . '/src/campaigns.php';
 require dirname(__DIR__) . '/src/fog.php';
+require dirname(__DIR__) . '/src/map_objects.php';
 
 $failures = 0;
 function check(string $what, mixed $actual, mixed $expected): void
@@ -133,6 +134,13 @@ check('who survived a fight', array_keys(fight_survivors([
 
 check('coins split with some left over', split_coins(8, 3), [3, 3, 2]);
 check('fewer coins than people', split_coins(1, 3), [1, 0, 0]);
+
+foreach (OBJECT_KINDS as $kind => $about) {
+    foreach ($about['opens'] ? [0, 1] : [0] as $opened) {
+        check("picture of a $kind", is_file(dirname(__DIR__) . '/public/' . object_picture(['kind' => $kind, 'opened' => $opened])), true);
+    }
+}
+check('contents in words', array_values(contents_words(['coins' => ['gp' => 1200], 'items' => [['name' => 'Rope', 'quantity' => 2]]])), ['1,200 gold', 'Rope ×2']);
 
 $foggy = ['width' => 960, 'height' => 480, 'fog' => 1, 'explored' => ''];
 check('fog grid follows the shape of the map', fog_grid(960, 480), [48, 24]);

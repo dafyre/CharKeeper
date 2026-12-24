@@ -240,6 +240,12 @@ summary { min-height: 2.75rem; line-height: 2.75rem; color: var(--accent); font-
 .end-fight .inline-form { margin-bottom: 1rem; }
 .end-fight .inline-form input { width: 9rem; }
 .reward { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .75rem; }
+.object-line { display: flex; gap: .75rem; align-items: flex-start; }
+.object-line p { margin: .25rem 0 0; }
+.object-form { display: grid; gap: .75rem; margin-bottom: .75rem; }
+.object-form h3 { margin: .25rem 0 0; }
+.object-form > button { justify-self: start; }
+.object-form details .reward { margin-bottom: .75rem; }
 .coin-reward { grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); align-items: end; margin-bottom: 1rem; }
 .coin-reward label:last-child { grid-column: span 2; }
 .end-fight details { margin-bottom: 1rem; }
@@ -292,6 +298,7 @@ main:has(.map-panel) > #live-status:not(:empty) { position: fixed; top: auto; bo
 .icon.movable { cursor: grab; touch-action: none; }
 .icon.movable:active { cursor: grabbing; }
 .placing .icon { pointer-events: none; }
+.icon.object .icon-ring { stroke: none; }
 .icon:focus-visible { outline: none; }
 .icon:focus-visible .icon-ring { stroke: var(--accent); stroke-dasharray: 12 6; }
 .icon.hidden-icon { opacity: .55; }

@@ -11,6 +11,8 @@ const CAMPAIGN_ACTIONS = [
     'initiative' => 'gm_mode', 'sit_out' => 'gm_mode', 'damage' => 'gm_mode', 'heal' => 'gm_mode', 'temp' => 'gm_mode',
     'creature_use' => 'gm_mode', 'creature_rest' => 'gm_mode', 'creature_add' => 'gm_mode', 'creature_save' => 'gm_mode', 'creature_show' => 'gm_mode', 'creature_hide' => 'gm_mode',
     'creature_remove' => 'gm_mode', 'off_map' => 'gm_mode', 'icon_size' => 'gm_mode',
+    'object_add' => 'gm_mode', 'object_save' => 'gm_mode', 'object_open' => 'gm_mode', 'object_close' => 'gm_mode',
+    'object_show' => 'gm_mode', 'object_hide' => 'gm_mode', 'object_remove' => 'gm_mode', 'object_give' => 'gm_mode',
     'fog_on' => 'gm_mode', 'fog_off' => 'gm_mode', 'fog_paint' => 'gm_mode', 'fog_party' => 'gm_mode', 'fog_clear' => 'gm_mode', 'fog_cover' => 'gm_mode',
     'map' => 'gm_mode', 'map_remove' => 'gm_mode', 'invite' => 'gm', 'allow' => 'gm', 'disallow' => 'gm', 'remove_player' => 'gm',
     'make_gm' => 'gm', 'stop_gm' => 'gm', 'details' => 'gm', 'delete' => 'gm',
@@ -66,6 +68,12 @@ function campaign_action(int $userId, int $id, array $post, array $files = []): 
             'creature_show', 'creature_hide' => show_creature($campaign, $action === 'creature_show', $post),
             'creature_remove' => remove_creature($campaign, $post),
             'map'             => save_map($campaign, $post, $files),
+            'object_add'      => add_object($campaign, $post),
+            'object_save'     => save_object($campaign, $post),
+            'object_open', 'object_close' => open_object($campaign, $action === 'object_open', $post),
+            'object_show', 'object_hide' => show_object($campaign, $action === 'object_show', $post),
+            'object_remove'   => remove_object($campaign, $post),
+            'object_give'     => give_contents($campaign, $post),
             'map_remove'      => remove_map($campaign),
             'fog_on', 'fog_off' => set_fog($campaign, $action === 'fog_on'),
             'fog_paint', 'fog_party', 'fog_clear', 'fog_cover' => change_fog($campaign, $action, $post),
@@ -309,11 +317,17 @@ function posted_fighter(array $campaign, array $post): array
     return $campaign['fighters'][input('who', $post)] ?? throw new InvalidArgumentException('They aren’t in this campaign any more.');
 }
 
-/** Change columns of a character or creature. Column names never come from the request. */
+/** A fighter, or an object such as a chest: anything that can stand on the map. */
+function posted_piece(array $campaign, array $post): array
+{
+    return $campaign['objects'][input('who', $post)] ?? posted_fighter($campaign, $post);
+}
+
+/** Change columns of a character, creature or object. Column names never come from the request. */
 function update_fighter(array $fighter, array $values): void
 {
     $assignments = implode(', ', array_map(fn($column) => "$column = ?", array_keys($values)));
-    $table = $fighter['is_character'] ? 'characters' : 'campaign_creatures';
+    $table = isset($fighter['is_object']) ? 'campaign_objects' : ($fighter['is_character'] ? 'characters' : 'campaign_creatures');
     query("UPDATE $table SET $assignments WHERE id = ?", [...array_values($values), $fighter['id']]);
 }
 
@@ -604,18 +618,30 @@ function reward_coins(array $survivors, array $post): array
     return array_map(fn($key) => "{$survivors[$key]['name']} gets " . join_names($given[$key]) . '.', array_keys($given));
 }
 
-/** Give out items, each to one survivor or to all of them. Returns what to say about it. */
-function reward_items(array $survivors, array $post): array
+/** Items typed into a form, without the rows left blank. 'for' says who gets each, if the form asks. */
+function read_reward_items(array $post): array
 {
-    $given = [];
+    $items = [];
     foreach (is_array($post['items'] ?? null) ? array_slice($post['items'], 0, REWARD_ITEMS) : [] as $row) {
         if (!is_array($row) || (input('name', $row) === '' && input('notes', $row) === '')) {
             continue;
         }
         $name = campaign_text($row, 'name', 'The item’s name', 80, true);
-        $notes = campaign_text($row, 'notes', "The note for “{$name}”", 255);
-        $quantity = input('quantity', $row) === '' ? 1 : play_number($row, 'quantity', "the quantity of “{$name}”", 1, 65535);
-        $for = input('for', $row);
+        $items[] = [
+            'name'     => $name,
+            'quantity' => input('quantity', $row) === '' ? 1 : play_number($row, 'quantity', "the quantity of “{$name}”", 1, 65535),
+            'notes'    => campaign_text($row, 'notes', "The note for “{$name}”", 255),
+            'for'      => input('for', $row),
+        ];
+    }
+    return $items;
+}
+
+/** Give out items, each to one survivor or to all of them. Returns what to say about it. */
+function reward_items(array $survivors, array $post): array
+{
+    $given = [];
+    foreach (read_reward_items($post) as ['name' => $name, 'quantity' => $quantity, 'notes' => $notes, 'for' => $for]) {
         $receivers = $for === 'all' ? $survivors : array_intersect_key($survivors, [$for => true]);
         if (!$receivers) {
             throw new InvalidArgumentException("Choose a ticked survivor to get “{$name}”.");
@@ -852,6 +878,7 @@ function remove_map(array $campaign): string
     query('DELETE FROM campaign_maps WHERE campaign_id = ?', [$campaign['id']]);
     query('UPDATE characters SET map_x = NULL, map_y = NULL WHERE campaign_id = ?', [$campaign['id']]);
     query('UPDATE campaign_creatures SET map_x = NULL, map_y = NULL WHERE campaign_id = ?', [$campaign['id']]);
+    query('UPDATE campaign_objects SET map_x = NULL, map_y = NULL WHERE campaign_id = ?', [$campaign['id']]);
     return 'The map is gone.';
 }
 
@@ -921,7 +948,7 @@ function move_icon(array $campaign, array $post): string
     if ($campaign['map'] === null) {
         throw new InvalidArgumentException('There’s no map to move on.');
     }
-    $f = posted_fighter($campaign, $post);
+    $f = posted_piece($campaign, $post);
     if (!can_move($campaign, $f)) {
         throw new InvalidArgumentException($f['mine'] ? "You can move {$f['name']} on their turn." : 'You can only move your own characters.');
     }
@@ -938,7 +965,7 @@ function move_icon(array $campaign, array $post): string
 
 function take_off_map(array $campaign, array $post): string
 {
-    $f = posted_fighter($campaign, $post);
+    $f = posted_piece($campaign, $post);
     update_fighter($f, ['map_x' => null, 'map_y' => null]);
     return "{$f['name']} is off the map.";
 }

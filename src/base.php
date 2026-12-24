@@ -16,6 +16,7 @@ require __DIR__ . '/encounters.php';
 require __DIR__ . '/challenges.php';
 require __DIR__ . '/campaigns.php';
 require __DIR__ . '/fog.php';
+require __DIR__ . '/map_objects.php';
 require __DIR__ . '/campaign_actions.php';
 require __DIR__ . '/upgrade.php';
 

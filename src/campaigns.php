@@ -72,6 +72,7 @@ function find_campaign(int $userId, int $id, bool $lock = false): ?array
     if ($g['map'] !== null) { // there used to be a smaller and a bigger size
         $g['map']['icon_size'] = max(min(array_keys(TOKEN_SIZES)), min(max(array_keys(TOKEN_SIZES)), $g['map']['icon_size']));
     }
+    $g['objects'] = campaign_objects($id, $g['map']);
     $g['gm_ids'] = array_values(array_unique(array_column(array_filter($g['characters'], fn($c) => $c['is_gm'] === 1), 'user_id')));
     $g['user_id'] = $userId;
     $g['joined'] = $me['joined'] === 1;

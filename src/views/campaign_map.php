@@ -5,12 +5,13 @@ $fogged = $map['fog'] && $page !== 'gm.php'; // GM mode sees through it
 $picture = "map.php?id={$map['id']}" . ($fogged ? '&fog=' . fog_version($map) : ($map['fog'] ? '&gm=1' : ''));
 [$columns, $rows] = fog_grid($map['width'], $map['height']);
 $radius = max($map['width'], $map['height']) * $map['icon_size'] / 200;
+$objects = array_filter($campaign['objects'], fn($o) => $page === 'gm.php' || !$o['hidden']);
 $placed = array_filter($fighters, fn($f) => $f['map_x'] !== null);
 // Draw whoever's turn it is last, so they end up on top.
 uasort($placed, fn($a, $b) => ($a['key'] === $campaign['turn']) <=> ($b['key'] === $campaign['turn']));
 // The player page follows the players' rules, even for someone who could also open GM mode.
 $canMove = fn(array $f): bool => can_move(['gm_mode' => $page === 'gm.php'] + $campaign, $f);
-$waiting = array_filter($fighters, fn($f) => $f['map_x'] === null && $canMove($f));
+$waiting = array_filter($fighters + $objects, fn($f) => $f['map_x'] === null && $canMove($f));
 ?>
 <section class="panel map-panel">
   <h2>Map</h2>
@@ -34,6 +35,16 @@ $waiting = array_filter($fighters, fn($f) => $f['map_x'] === null && $canMove($f
     <defs><clipPath id="icon-shape"><circle r="<?= $radius ?>"/></clipPath></defs>
     <image id="map-image" href="<?= e($picture) ?>" width="<?= $map['width'] ?>" height="<?= $map['height'] ?>"<?= $fogged ? ' preserveAspectRatio="none"' : '' ?>/>
     <?php if ($map['fog'] && !$fogged): ?><path id="fog" d="<?= fog_path($map) ?>" transform="scale(<?= $map['width'] / $columns ?> <?= $map['height'] / $rows ?>)" data-columns="<?= $columns ?>" data-rows="<?= $rows ?>" data-cells="<?= fog_cells($map) ?>"/><?php endif ?>
+    <?php foreach ($objects as $o): // under the icons of whoever stands there
+        if ($o['map_x'] === null) continue;
+        $movable = $canMove($o);
+        ?>
+    <g class="icon object<?= $movable ? ' movable' : '' ?><?= $o['hidden'] ? ' hidden-icon' : '' ?>" transform="translate(<?= round($o['map_x'] / MAP_UNITS * $map['width'], 1) ?> <?= round($o['map_y'] / MAP_UNITS * $map['height'], 1) ?>)" data-who="<?= $o['key'] ?>"<?= $movable ? ' tabindex="0" role="button" aria-label="' . e($o['name']) . ', move with the arrow keys"' : '' ?>>
+      <image href="<?= object_picture($o) ?>" x="<?= -.85 * $radius ?>" y="<?= -.85 * $radius ?>" width="<?= 1.7 * $radius ?>" height="<?= 1.7 * $radius ?>"/>
+      <circle class="icon-ring" r="<?= $radius ?>" stroke-width="<?= round($radius / 7, 1) ?>"/>
+      <text class="icon-name" y="<?= round($radius * 1.45, 1) ?>" font-size="<?= round($radius * .5, 1) ?>" stroke-width="<?= round($radius / 6, 1) ?>"><?= e($o['name']) ?></text>
+    </g>
+    <?php endforeach ?>
     <?php foreach ($placed as $f):
         $movable = $canMove($f);
         $x = $f['map_x'] / MAP_UNITS * $map['width'];
@@ -58,6 +69,6 @@ $waiting = array_filter($fighters, fn($f) => $f['map_x'] === null && $canMove($f
     <?php endforeach ?></p>
   <?php endif ?>
   <p class="muted roll-hint"><?= $page === 'gm.php'
-      ? 'Drag any icon to move it.' . ($campaign['round'] ? ' Players can move their own on their turn.' : '') . ($map['fog'] ? ' Shaded parts are in the fog. Players can’t see them, or any creature standing there.' : '')
+      ? 'Drag any icon to move it.' . ($campaign['round'] ? ' Players can move their own on their turn.' : '') . ($map['fog'] ? ' Shaded parts are in the fog. Players can’t see them, or anything standing there but their own characters.' : '')
       : ($campaign['round'] ? ($myTurn ? 'It’s your turn: drag your icon to move it.' : 'You can move your icon on your turn.') : 'Drag your icon to move it. During a fight, you can only move on your turn.') ?></p>
 </section>

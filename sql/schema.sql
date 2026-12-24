@@ -305,6 +305,21 @@ CREATE TABLE campaign_maps (
     FOREIGN KEY (campaign_id) REFERENCES campaigns (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Chests, doors and other things on the map. contents is JSON: coins and items, for the GM only.
+CREATE TABLE campaign_objects (
+    id          INT UNSIGNED      NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    campaign_id INT UNSIGNED      NOT NULL,
+    kind        VARCHAR(20)       NOT NULL,
+    name        VARCHAR(70)       NOT NULL,
+    notes       VARCHAR(500)      NOT NULL DEFAULT '',
+    contents    MEDIUMTEXT        NOT NULL,
+    opened      TINYINT UNSIGNED  NOT NULL DEFAULT 0,
+    hidden      TINYINT UNSIGNED  NOT NULL DEFAULT 0,
+    map_x       SMALLINT UNSIGNED NULL,
+    map_y       SMALLINT UNSIGNED NULL,
+    FOREIGN KEY (campaign_id) REFERENCES campaigns (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Messages, dice and what happened. user_id is empty for things CharKeeper noted itself.
 CREATE TABLE campaign_log (
     id          INT UNSIGNED     NOT NULL AUTO_INCREMENT PRIMARY KEY,

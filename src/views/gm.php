@@ -91,6 +91,8 @@ $groups = [
 </section>
 <?php endforeach ?>
 
+<?php require __DIR__ . '/gm_objects.php' ?>
+
 <section class="panel">
   <h2>Add creatures</h2>
   <?php if ($creatures): $form('creature-use', 'fight-form') ?>
