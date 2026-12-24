@@ -42,7 +42,7 @@ $scene = function () use ($campaign): void {
   </ol>
 </section>
 <?php endif ?>
-<?php if ($campaign['map']): // it takes the whole width of the screen, above the party and the log
+<?php if ($campaign['map']): // it takes most of the width of the screen, above the party and the log
     require __DIR__ . '/campaign_map.php' ?>
 <div class="table-top">
 <div class="column">

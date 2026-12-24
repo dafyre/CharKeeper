@@ -51,7 +51,7 @@ $groups = [
 <?php endif ?>
 </section>
 
-<?php // The map takes the whole width of the screen, above the lists and the log. ?>
+<?php // The map takes most of the width of the screen, above the lists and the log. ?>
 <?php if ($campaign['map']): require __DIR__ . '/campaign_map.php'; ?>
 <div class="map-tools">
   <?php $form('icon-size', 'inline-form') ?>
