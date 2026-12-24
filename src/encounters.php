@@ -76,7 +76,10 @@ function find_encounter(int $userId, int $id, bool $lock = false): ?array
 /** One of a user's characters, ready to fight. */
 function find_fighter(int $userId, string $characterId, bool $rested): array
 {
-    $c = find_character($userId, (int) $characterId) ?? throw new InvalidArgumentException('Choose a character.');
+    $c = find_character($userId, (int) $characterId);
+    if ($c === null || $c['is_creature']) { // creatures fight in campaigns
+        throw new InvalidArgumentException('Choose a character.');
+    }
     if (!$rested && $c['current_hp'] === 0) {
         throw new InvalidArgumentException("{$c['name']} is at 0 hit points and needs healing before this fight can start.");
     }

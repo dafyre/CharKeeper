@@ -44,6 +44,7 @@ CREATE TABLE campaigns (
 CREATE TABLE characters (
     id               INT UNSIGNED      NOT NULL AUTO_INCREMENT PRIMARY KEY,
     user_id          INT UNSIGNED      NOT NULL,
+    is_creature      TINYINT UNSIGNED  NOT NULL DEFAULT 0, -- on a GM's own list of creatures, not a player's character
     campaign_id      INT UNSIGNED      NULL,
     is_gm            TINYINT UNSIGNED  NOT NULL DEFAULT 0,
     initiative       SMALLINT          NULL,
@@ -267,6 +268,7 @@ CREATE TABLE campaign_members (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Monsters and other characters the GM plays. Hidden ones only show in GM mode.
+-- sheet is a JSON copy of the creature it was made from (characters.is_creature), or empty for a quick one.
 CREATE TABLE campaign_creatures (
     id               INT UNSIGNED      NOT NULL AUTO_INCREMENT PRIMARY KEY,
     campaign_id      INT UNSIGNED      NOT NULL,
@@ -276,8 +278,10 @@ CREATE TABLE campaign_creatures (
     current_hp       SMALLINT UNSIGNED NOT NULL DEFAULT 1,
     temp_hp          SMALLINT UNSIGNED NOT NULL DEFAULT 0,
     initiative_bonus TINYINT           NOT NULL DEFAULT 0,
-    save_bonus       TINYINT           NOT NULL DEFAULT 0, -- one for every saving throw
+    save_bonus       TINYINT           NOT NULL DEFAULT 0, -- one for every saving throw, on top of the sheet's
     notes            VARCHAR(500)      NOT NULL DEFAULT '',
+    portrait         VARCHAR(40)       NOT NULL DEFAULT '',
+    sheet            MEDIUMTEXT        NULL,
     hidden           TINYINT UNSIGNED  NOT NULL DEFAULT 0,
     initiative       SMALLINT          NULL,
     map_x            SMALLINT UNSIGNED NULL,

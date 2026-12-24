@@ -14,6 +14,7 @@ const INT_COLUMNS = [
 // during play and are updated by play_action() instead.
 const TEXT_FIELDS = ['name' => 80, 'species' => 60, 'class' => 60, 'subclass' => 60, 'background' => 60, 'alignment' => 30];
 const LONG_FIELDS = ['features' => 'Features and traits', 'proficiencies' => 'Other proficiencies and languages', 'notes' => 'Notes'];
+const MAX_CHALLENGE = 30; // a creature's challenge rating is kept as its level
 const NUMBER_FIELDS = [
     'level'            => ['Level', 1, 20],
     'xp'               => ['Experience points', 0, 9999999],
@@ -33,7 +34,7 @@ function blank_character(): array
 {
     return [
         'name' => '', 'species' => '', 'class' => '', 'subclass' => '', 'background' => '', 'alignment' => '', 'portrait' => '',
-        'level' => 1, 'xp' => 0, 'score_str' => 10, 'score_dex' => 10, 'score_con' => 10, 'score_int' => 10,
+        'is_creature' => 0, 'level' => 1, 'xp' => 0, 'score_str' => 10, 'score_dex' => 10, 'score_con' => 10, 'score_int' => 10,
         'score_wis' => 10, 'score_cha' => 10, 'max_hp' => 8, 'armor_class' => 10, 'speed' => 30,
         'initiative_bonus' => 0, 'hit_die' => 8, 'spell_ability' => null,
         'features' => '', 'proficiencies' => '', 'notes' => '',
@@ -44,10 +45,21 @@ function blank_character(): array
 /** A user's own characters, without the copies that play in campaigns. */
 function list_characters(int $userId): array
 {
+    return list_sheets($userId, false);
+}
+
+/** The creatures a user has made, for any campaign they run. */
+function list_creatures(int $userId): array
+{
+    return list_sheets($userId, true);
+}
+
+function list_sheets(int $userId, bool $creatures): array
+{
     return query(
         'SELECT id, name, portrait, species, class, subclass, level, current_hp, max_hp, temp_hp, armor_class
-         FROM characters WHERE user_id = ? AND campaign_id IS NULL ORDER BY name, id',
-        [$userId]
+         FROM characters WHERE user_id = ? AND is_creature = ? AND campaign_id IS NULL ORDER BY name, id',
+        [$userId, (int) $creatures]
     )->fetchAll();
 }
 
@@ -107,9 +119,9 @@ function read_rows(array $post, string $key, string $label, array &$errors): arr
 }
 
 /** Turn the submitted form into character data. Returns [data, errors]. */
-function read_character_form(array $post): array
+function read_character_form(array $post, bool $isCreature = false): array
 {
-    $c = blank_character();
+    $c = ['is_creature' => (int) $isCreature] + blank_character();
     $errors = [];
 
     // PHP drops fields past max_input_vars without telling us. This one is last
@@ -122,7 +134,7 @@ function read_character_form(array $post): array
         $c[$field] = read_text(input($field, $post), ucfirst($field), $max, $errors);
     }
     if ($c['name'] === '') {
-        $errors[] = 'Give your character a name.';
+        $errors[] = $isCreature ? 'Give your creature a name.' : 'Give your character a name.';
     }
     $portrait = input('portrait', $post);
     $c['portrait'] = portrait_url($portrait) !== null ? $portrait : '';
@@ -130,6 +142,9 @@ function read_character_form(array $post): array
         $c[$field] = read_text(input($field, $post), $label, MAX_TEXT, $errors);
     }
     foreach (NUMBER_FIELDS as $field => [$label, $min, $max]) {
+        if ($isCreature && $field === 'level') {
+            [$label, $max] = ['Challenge rating', MAX_CHALLENGE];
+        }
         $c[$field] = read_number(input($field, $post), $label, $min, $max, $c[$field], $errors);
     }
     $die = (int) input('hit_die', $post);
@@ -200,6 +215,7 @@ function save_character(int $userId, ?int $id, array $c): ?int
 
         if ($id === null) {
             $values['user_id'] = $userId;
+            $values['is_creature'] = $c['is_creature'];
             $values['current_hp'] = $c['max_hp'];
         } else {
             $old = query(

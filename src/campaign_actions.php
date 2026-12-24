@@ -9,7 +9,7 @@ const CAMPAIGN_ACTIONS = [
     'say' => 'player', 'roll' => 'player', 'bring' => 'player', 'leave' => 'player', 'move' => 'player', 'next' => 'player', 'act' => 'player',
     'scene' => 'gm_mode', 'gm_notes' => 'gm_mode', 'start_fight' => 'gm_mode', 'end_fight' => 'gm_mode', 'back' => 'gm_mode',
     'initiative' => 'gm_mode', 'sit_out' => 'gm_mode', 'damage' => 'gm_mode', 'heal' => 'gm_mode', 'temp' => 'gm_mode',
-    'creature_add' => 'gm_mode', 'creature_save' => 'gm_mode', 'creature_show' => 'gm_mode', 'creature_hide' => 'gm_mode',
+    'creature_use' => 'gm_mode', 'creature_rest' => 'gm_mode', 'creature_add' => 'gm_mode', 'creature_save' => 'gm_mode', 'creature_show' => 'gm_mode', 'creature_hide' => 'gm_mode',
     'creature_remove' => 'gm_mode', 'off_map' => 'gm_mode', 'icon_size' => 'gm_mode',
     'map' => 'gm_mode', 'map_remove' => 'gm_mode', 'invite' => 'gm', 'allow' => 'gm', 'disallow' => 'gm', 'remove_player' => 'gm',
     'make_gm' => 'gm', 'stop_gm' => 'gm', 'details' => 'gm', 'delete' => 'gm',
@@ -58,6 +58,8 @@ function campaign_action(int $userId, int $id, array $post, array $files = []): 
             'initiative'      => set_initiative($campaign, $post),
             'sit_out'         => sit_out($campaign, $post),
             'damage', 'heal', 'temp' => change_hit_points($campaign, $action, $post),
+            'creature_use'    => use_creature($campaign, $post),
+            'creature_rest'   => rest_creature($campaign, $post),
             'creature_add'    => add_creatures($campaign, $post),
             'creature_save'   => save_creature($campaign, $post),
             'creature_show', 'creature_hide' => show_creature($campaign, $action === 'creature_show', $post),
@@ -108,7 +110,7 @@ function create_campaign(int $userId, array $post): int
 function copy_to_campaign(int $userId, int $characterId, int $campaignId, bool $isGm = false): string
 {
     $c = find_character($userId, $characterId);
-    if ($c === null || $c['campaign_id'] !== null) {
+    if ($c === null || $c['campaign_id'] !== null || $c['is_creature']) {
         throw new InvalidArgumentException('Choose one of your characters.');
     }
     $copyId = save_character($userId, null, $c);
@@ -415,8 +417,8 @@ function act_in_fight(array $campaign, array $post): string
 {
     require_turn($campaign, $post);
     $actor = $campaign['fighters'][$campaign['turn']];
-    if (!$actor['is_character']) {
-        throw new InvalidArgumentException('Creatures don’t have attacks saved. Use Damage on whoever they hit.');
+    if (!can_act($actor)) {
+        throw new InvalidArgumentException('That creature has no attacks saved. Use Damage on whoever it hits.');
     }
     $target = $campaign['fighters'][input('target', $post)] ?? null;
     if ($target === null || $target['initiative'] === null || ($target['hidden'] && !$campaign['gm_mode'])) {
@@ -429,16 +431,20 @@ function act_in_fight(array $campaign, array $post): string
     }
 
     // The player may be changing the same sheet, so lock it before reading what's left.
-    $now = query('SELECT current_hp FROM characters WHERE id = ? FOR UPDATE', [$actor['id']])->fetch();
+    // Creatures only change through the campaign, which is locked already.
+    $now = $actor['is_character'] ? query('SELECT current_hp FROM characters WHERE id = ? FOR UPDATE', [$actor['id']])->fetch() : $actor;
     if (!$now || $now['current_hp'] === 0) {
         throw new InvalidArgumentException("{$actor['name']} is down and can’t act.");
     }
-    $c = find_character($actor['user_id'], $actor['id']);
-    $slots = [];
-    if (input('slot', $post) !== 'none') { // 'none' is for a spell whose slot is already spent, such as on its next target
+    $c = fighter_sheet($actor);
+    $slots = $c['slots'];
+    if ($actor['is_character']) {
         foreach (query('SELECT level, total, used FROM spell_slots WHERE character_id = ? ORDER BY level FOR UPDATE', [$c['id']]) as $slot) {
             $slots[$slot['level']] = ['total' => $slot['total'], 'used' => $slot['used']];
         }
+    }
+    if (input('slot', $post) === 'none') { // a spell whose slot is already spent, such as on its next target
+        $slots = [];
     }
     $fighters = [$c, $target['is_character'] ? $target : creature_as_fighter($target)];
     $side = fn(array $f): array => ['current_hp' => $f['current_hp'], 'max_hp' => $f['max_hp'], 'temp_hp' => $f['temp_hp'], 'slots' => []];
@@ -471,17 +477,25 @@ function act_in_fight(array $campaign, array $post): string
     }
 
     if ($event['slot'] !== null) {
-        query('UPDATE spell_slots SET used = ? WHERE character_id = ? AND level = ?', [$state['sides'][0]['slots'][$event['slot']]['used'], $c['id'], $event['slot']]);
+        $slots = $state['sides'][0]['slots'];
+        if ($actor['is_character']) {
+            query('UPDATE spell_slots SET used = ? WHERE character_id = ? AND level = ?', [$slots[$event['slot']]['used'], $c['id'], $event['slot']]);
+        } else {
+            update_fighter($actor, ['sheet' => to_json(['slots' => $slots] + from_json($actor['sheet']))]);
+        }
     }
     $after = $event['amount'] === null ? null : apply_hit_points($target, $event['effect'], $event['amount']);
     $message = act_message($event, $c['name'], $target['name'], $after);
-    add_campaign_log($campaign['id'], $campaign['user_id'], $message, $target['hidden']);
+    add_campaign_log($campaign['id'], $campaign['user_id'], $message, $target['hidden'] || $actor['hidden']);
     return $message;
 }
 
 /** Enough of a sheet for a creature to be a target. save_bonus is added to its saving throws separately. */
 function creature_as_fighter(array $creature): array
 {
+    if ($creature['sheet'] !== null) {
+        return fighter_sheet($creature);
+    }
     $scores = array_fill_keys(array_map(fn($a) => "score_$a", array_keys(ABILITIES)), 10);
     return $creature + $scores + ['level' => 1, 'saves' => [], 'skills' => [], 'spell_ability' => null];
 }
@@ -595,6 +609,41 @@ function add_creatures(array $campaign, array $post): string
     if ($dice === '') {
         throw new InvalidArgumentException('Enter the hit points, such as 7 or 2d6.');
     }
+    return insert_creatures($campaign, $creature, $count, $dice, isset($post['hidden']));
+}
+
+/** Add copies of one of this user's own creatures, each with the sheet as it is now. */
+function use_creature(array $campaign, array $post): string
+{
+    $c = find_character($campaign['user_id'], (int) input('creature', $post));
+    if ($c === null || !$c['is_creature']) {
+        throw new InvalidArgumentException('Choose one of your creatures.');
+    }
+    $count = input('count', $post) === '' ? 1 : play_number($post, 'count', 'how many', 1, 20);
+    // Coins, loot and what belongs to the list itself aren't needed to play it.
+    $sheet = array_diff_key($c, COINS, array_flip(['id', 'user_id', 'campaign_id', 'is_gm', 'initiative', 'map_x', 'map_y', 'items', 'created_at', 'updated_at']));
+    return insert_creatures($campaign, [
+        'name' => mb_substr($c['name'], 0, 70), 'armor_class' => $c['armor_class'], 'initiative_bonus' => derived_stats($c)['initiative'],
+        'save_bonus' => 0, 'notes' => '', 'portrait' => $c['portrait'], 'sheet' => to_json($sheet),
+    ], $count, read_dice($post, 'hp', 'the hit points') ?: (string) $c['max_hp'], isset($post['hidden']));
+}
+
+/** Give a creature its hit points and spell slots back. */
+function rest_creature(array $campaign, array $post): string
+{
+    $f = posted_creature($campaign, $post);
+    $values = ['current_hp' => $f['max_hp'], 'temp_hp' => 0];
+    if ($f['sheet'] !== null) {
+        $sheet = from_json($f['sheet']);
+        $values['sheet'] = to_json(['slots' => array_map(fn($slot) => ['used' => 0] + $slot, $sheet['slots'])] + $sheet);
+    }
+    update_fighter($f, $values);
+    return "{$f['name']} is fully rested.";
+}
+
+/** Add creatures with these columns. Each one rolls its own hit points, and gets a number if the name is taken. */
+function insert_creatures(array $campaign, array $creature, int $count, string $dice, bool $hidden): string
+{
     if (count($campaign['creatures']) + $count > MAX_CREATURES) {
         throw new InvalidArgumentException('A campaign can have ' . MAX_CREATURES . ' creatures at a time. Remove some first.');
     }
@@ -607,11 +656,10 @@ function add_creatures(array $campaign, array $post): string
                 $name = $creature['name'] . ' ' . ++$number;
             } while (in_array($name, $taken, true));
         }
-        $hp = max(1, roll_dice($dice, false));
-        query(
-            'INSERT INTO campaign_creatures (campaign_id, name, armor_class, initiative_bonus, save_bonus, notes, max_hp, current_hp, hidden) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [$campaign['id'], $name, $creature['armor_class'], $creature['initiative_bonus'], $creature['save_bonus'], $creature['notes'], $hp, $hp, (int) isset($post['hidden'])]
-        );
+        $hp = max(1, min(9999, roll_dice($dice, false)));
+        $values = ['campaign_id' => $campaign['id'], 'name' => $name, 'max_hp' => $hp, 'current_hp' => $hp, 'hidden' => (int) $hidden] + $creature;
+        // Column names come from the functions above, never from the request.
+        query('INSERT INTO campaign_creatures SET ' . implode(', ', array_map(fn($column) => "$column = ?", array_keys($values))), array_values($values));
     }
     return $count === 1 ? "Added $name." : "Added $count creatures.";
 }

@@ -22,7 +22,7 @@ $views = dirname(__DIR__) . '/src/views';
 
 page_top('Campaigns', $user);
 ?>
-<div class="title-row"><h1>Campaigns</h1></div>
+<div class="title-row"><h1>Campaigns</h1><a class="button" href="creatures.php">Your creatures</a></div>
 <?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif ?>
 <div class="campaign-list">
 <?php foreach ($campaigns as $g): ?>

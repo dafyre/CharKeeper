@@ -4,11 +4,12 @@ A web app for keeping track of fifth edition D&D characters. Plain PHP, HTML, CS
 
 - **Accounts.** Each person signs in and sees only their own characters.
 - **Character sheet.** Type in ability scores, level and proficiencies. Modifiers, saves, skills, initiative, passive Perception, attack bonuses and spell save DC are worked out for you.
-- **Portraits.** Pick from 54 fantasy portraits for each character, or upload your own picture and crop it to 320 by 320 pixels. Uploads are kept in the database. Only you can see yours, apart from an opponent you fight with that character and the players in a campaign it's in. See [Portrait credits](#portrait-credits).
+- **Portraits.** Pick from 91 pictures of fantasy characters and creatures for each character, or upload your own picture and crop it to 320 by 320 pixels. Uploads are kept in the database. Only you can see yours, apart from an opponent you fight with that character and the players in a campaign it's in. See [Portrait credits](#portrait-credits).
 - **Play controls.** Damage, healing, temporary hit points, hit dice, death saves, spell slots, coins and long rests, all from the sheet.
 - **Roll log.** Record attack rolls, damage, saving throws and death saves. Type in what your own dice show, or let CharKeeper roll.
 - **Encounters.** Challenge another player and fight it out turn by turn, each on your own device with your own account, with a chat beside the fight. Or play both sides with two of your own characters. The fight ends when one drops to 0 hit points. Attacks, spells and spell slots come from their sheets, and the sheets themselves don't change.
 - **Campaigns.** Run a story with other players. Each character joins as a copy, so one character can be in several stories. GM mode opens in its own browser tab, with turn order, hit points, creatures, notes and dice. Players move their icons on a map uploaded in GM mode.
+- **Creatures.** Make monsters the way you make characters, with ability scores, attacks, spells and a picture, and use them in any campaign you run.
 - **Everything else.** Attacks, spells, inventory, features and notes.
 
 ## Set up
@@ -70,14 +71,16 @@ Whoever starts a campaign picks one of their characters to be its GM, and a camp
 | | Players | Players with GM mode | GMs |
 | --- | --- | --- | --- |
 | See the scene, party, map and table log, send messages, roll dice | Yes | Yes | Yes |
-| Attack and cast spells in a fight | On their turn | For any character on its turn | For any character on its turn |
+| Attack and cast spells in a fight | On their turn | For whoever's turn it is | For whoever's turn it is |
 | Move icons on the map | Their own, on their turn | Any | Any |
 | Upload or remove the map, run fights, change hit points, add creatures, write the scene and GM notes | | Yes | Yes |
 | Invite and remove players, choose who has GM mode or is a GM | | | Yes |
 
 A player can put their icon on the map at any time. While a fight is on, they can then move it only on their own turn. Without a fight there are no turns, so they can move it freely. CharKeeper doesn't measure distances.
 
-On their turn, a player picks a target and one of their attacks or spells. They can type in what their own dice show, and CharKeeper adds the bonuses, or let CharKeeper roll. It works out the hit against the target's armor class, or the target's saving throw, then takes the damage off and spends the spell slot. It doesn't limit how often someone acts in a turn. For a spell with several targets, cast it once for each, and choose "Already spent" as the slot after the first. Creatures don't have attacks of their own yet: the GM enters the damage they do.
+On their turn, a player picks a target and one of their attacks or spells. They can type in what their own dice show, and CharKeeper adds the bonuses, or let CharKeeper roll. It works out the hit against the target's armor class, or the target's saving throw, then takes the damage off and spends the spell slot. It doesn't limit how often someone acts in a turn. For a spell with several targets, cast it once for each, and choose "Already spent" as the slot after the first.
+
+Creatures are made on the "Your creatures" page, linked from Campaigns and from GM mode. Adding one to a campaign makes a copy of its sheet, so later edits don't change creatures that are already there, and one creature can be in many campaigns. On a creature's turn, GM mode offers its attacks and spells, and they work the same way as a player's. A quick creature without a sheet has only the basics, so the GM enters the damage it does.
 
 Creatures can be hidden, which keeps them out of everything players see.
 
@@ -101,17 +104,21 @@ The portraits in `public/assets/portraits/` are by artists of [The Battle for We
 
 | Artist | Portraits | License |
 | --- | --- | --- |
-| Kathrin Polikeit (Kitty) | Human swordswoman, Human barbarian, Human ranger, Human thief, Human rogue, Human monk, Human cleric, Human mage, Human warlock, Human necromancer, Elf warrior, Elf lord, Elf archer, Elf ranger, Elf druid, Merfolk enchantress, Merfolk guard, Fairy queen | GPL 2 or later |
-| Emilien Rotival (LordBob) | Human knight, Human fire mage, Desert elf scout, Desert elf hunter, Desert elf guard, Desert elf mystic, Desert elf fire singer, Celestial | CC BY-SA 4.0 |
-| Emilien Rotival (LordBob) | Human paladin, Human duelist, Old human wizard, Orc warrior, Troll warrior, Fairy fire dancer, Treefolk, Lich | GPL 2 or later |
+| Kathrin Polikeit (Kitty) | Human swordswoman, Human barbarian, Human ranger, Human thief, Human rogue, Human monk, Human cleric, Human mage, Human warlock, Human necromancer, Elf warrior, Elf lord, Elf archer, Elf ranger, Elf druid, Merfolk enchantress, Merfolk guard, Fairy queen, Griffon, Goblin wolf rider, Naga warrior, Mud monster, Ghost, Spectre | GPL 2 or later |
+| Emilien Rotival (LordBob) | Human knight, Human fire mage, Desert elf scout, Desert elf hunter, Desert elf guard, Desert elf mystic, Desert elf fire singer, Celestial, Genie | CC BY-SA 4.0 |
+| Emilien Rotival (LordBob) | Human paladin, Human duelist, Old human wizard, Orc warrior, Troll warrior, Fairy fire dancer, Treefolk, Lich, Red dragon, Yeti, Young troll, Fire elemental, Wraith | GPL 2 or later |
 | Phil Barber (thespaceinvader) | Dwarf fighter, Dwarf lord, Dwarf berserker, Dwarf runesmith, Dwarf explorer, Lizardfolk seer | GPL 2 or later |
-| Phil Barber (thespaceinvader) and Christian Sirviö (Girgistian) | Orc chieftain, Orc shaman, Dragonfolk champion, Dragonfolk warrior, Dragonfolk elder | GPL 2 or later |
-| doofus-01 | Human commander, Human falconer, Serpentfolk blade dancer | CC BY-SA 4.0 |
+| Phil Barber (thespaceinvader) and Christian Sirviö (Girgistian) | Orc chieftain, Orc shaman, Dragonfolk champion, Dragonfolk warrior, Dragonfolk elder, Death knight | GPL 2 or later |
+| doofus-01 | Human commander, Human falconer, Serpentfolk blade dancer, Giant spider, Giant ant, Giant beetle, Giant bat, Raven, Giant eagle, Wolf, Dire wolf, Bear, Boar, Crocodile, Horse, Wyvern, Nightmare, Flesh golem, Giant cuttlefish | CC BY-SA 4.0 |
 | bera (Bora Orcal) | Goblin spear carrier, Goblin herald | GPL 2 or later |
 | Kathrin Polikeit (Kitty) | Elf sorceress | CC BY-SA 4.0 |
 | Kathrin Polikeit (Kitty) and Dan Gerhards (beetlenaut) | Human outlaw | GPL 2 or later |
 | Marcus Rosén (sleepwalker) | Human alchemist | GPL 2 or later |
 | Santiago Iborra (Quellion) | Human swordsman | GPL 2 or later |
+| doofus-01 | Giant scorpion, Zombie | GPL 2 or later |
+| ZygoUgo | Giant rat | GPL 2 or later |
+| Justin Nichols (JustinOperable) | Ogre | GPL 2 or later |
+| Chris Wilson (Valkier) | Skeleton, Skeleton archer, Skeleton knight, Ghoul | GPL 2 or later |
 
 [`src/portraits.php`](src/portraits.php) lists the artist, license and original file for every portrait, and CharKeeper shows the same credits on its Portrait credits page. Each image file also carries its artist and license.
 

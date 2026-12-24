@@ -52,12 +52,17 @@ $groups = [
 <?php endif ?>
 </section>
 
-<?php if ($campaign['round'] && $current !== null && $current['is_character']): ?>
+<?php if ($campaign['round'] && $current !== null && can_act($current)): ?>
 <section class="panel">
+  <?php if (!$current['is_character']): ?>
+  <h2>Attack or cast a spell with <?= e($current['name']) ?></h2>
+  <?php require __DIR__ . '/campaign_act.php' ?>
+  <?php else: ?>
   <details data-key="act-for">
     <summary>Attack or cast a spell for <?= e($current['name']) ?></summary>
     <?php require __DIR__ . '/campaign_act.php' ?>
   </details>
+  <?php endif ?>
 </section>
 <?php endif ?>
 
@@ -88,6 +93,18 @@ $groups = [
 
 <section class="panel">
   <h2>Add creatures</h2>
+  <?php if ($creatures): $form('creature-use', 'fight-form') ?>
+    <label class="wide">Creature<select name="creature"><?php foreach ($creatures as $option): ?><option value="<?= e($option['id']) ?>"><?= e($option['name']) ?> (AC <?= e($option['armor_class']) ?>, <?= e($option['max_hp']) ?> HP)</option><?php endforeach ?></select></label>
+    <label>How many<input type="number" name="count" min="1" max="20" value="1"></label>
+    <label>Hit points<input name="hp" maxlength="30" placeholder="As on the sheet"></label>
+    <label class="check"><input type="checkbox" name="hidden"> Hide from players</label>
+    <button name="do" value="creature_use" class="primary">Add</button>
+  </form>
+  <?php else: ?>
+  <p>Make creatures with attacks, spells and a picture, then add them to any campaign you run.</p>
+  <?php endif ?>
+  <p class="roll-hint"><a href="edit.php?creature=1" target="_blank">New creature<span class="sr"> (opens in a new tab)</span></a> · <a href="creatures.php" target="_blank">Your creatures<span class="sr"> (opens in a new tab)</span></a></p>
+  <details data-key="quick"><summary>Quick creature without a sheet</summary>
   <?php $form('creature-add', 'fight-form') ?>
     <?php $creatureFields([]) ?>
     <label>Hit points<input name="hp" maxlength="30" placeholder="7 or 2d6" required></label>
@@ -95,7 +112,7 @@ $groups = [
     <label class="wide">Notes<input name="notes" maxlength="500" placeholder="Attacks, tactics, loot"></label>
     <label class="check"><input type="checkbox" name="hidden"> Hide from players</label>
     <button name="do" value="creature_add">Add</button>
-  </form>
+  </form></details>
 </section>
 </div>
 

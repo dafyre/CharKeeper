@@ -4,7 +4,7 @@ require dirname(__DIR__) . '/src/bootstrap.php';
 
 $user = require_login();
 $id = isset($_GET['id']) ? (int) input('id', $_GET) : null;
-$c = $id === null ? blank_character() : find_character((int) $user['id'], $id);
+$c = $id === null ? ['is_creature' => (int) isset($_GET['creature'])] + blank_character() : find_character((int) $user['id'], $id);
 if ($c === null) {
     fail(404, 'Character not found', 'It may have been deleted, or it belongs to someone else.');
 }
@@ -12,7 +12,7 @@ if ($c === null) {
 $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_valid_post();
-    [$c, $errors] = read_character_form($_POST);
+    [$c, $errors] = read_character_form($_POST, (bool) $c['is_creature']);
     // Kept even if something else needs fixing, so it doesn't have to be chosen and cropped again.
     $c['portrait'] = save_uploaded_portrait((int) $user['id'], $_FILES, $errors) ?? $c['portrait'];
     $removed = is_array($_POST['remove_pictures'] ?? null) ? array_filter($_POST['remove_pictures'], 'is_string') : [];
@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         remove_uploaded_portraits((int) $user['id'], $removed);
         flash($c['name'] . ' saved.');
-        redirect("character.php?id=$savedId");
+        redirect($c['is_creature'] ? 'creatures.php' : "character.php?id=$savedId");
     }
     http_response_code(422);
 }
@@ -40,7 +40,7 @@ foreach (['full', 'half', 'pact'] as $progression) {
 
 $pictures = uploaded_portraits();
 $removed ??= [];
-$title = $id === null ? 'New character' : 'Edit character';
+$title = ($id === null ? 'New ' : 'Edit ') . ($c['is_creature'] ? 'creature' : 'character');
 page_top($title, $user, ['edit.js']);
 require dirname(__DIR__) . '/src/views/edit_form.php';
 page_bottom();

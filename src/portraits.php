@@ -249,6 +249,160 @@ const PORTRAITS = [
             'source' => 'data/core/images/portraits/undead/ancient-lich.webp',
         ],
     ],
+    'Beasts' => [
+        'giant-spider' => [
+            'label' => 'Giant spider', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/monsters/jumping-spider.webp',
+        ],
+        'giant-scorpion' => [
+            'label' => 'Giant scorpion', 'author' => 'doofus-01', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/monsters/scorpion.webp',
+        ],
+        'giant-ant' => [
+            'label' => 'Giant ant', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/monsters/ant-giant.webp',
+        ],
+        'giant-beetle' => [
+            'label' => 'Giant beetle', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/monsters/scarab.webp',
+        ],
+        'giant-rat' => [
+            'label' => 'Giant rat', 'author' => 'ZygoUgo', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/monsters/giant-rat.webp',
+        ],
+        'giant-bat' => [
+            'label' => 'Giant bat', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/monsters/bat-dread.webp',
+        ],
+        'raven' => [
+            'label' => 'Raven', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/monsters/raven.webp',
+        ],
+        'giant-eagle' => [
+            'label' => 'Giant eagle', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/monsters/roc.webp',
+        ],
+        'gray-wolf' => [
+            'label' => 'Wolf', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/wolves/wolf-great.webp',
+        ],
+        'dire-wolf' => [
+            'label' => 'Dire wolf', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/wolves/wolf-dark.webp',
+        ],
+        'bear' => [
+            'label' => 'Bear', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/monsters/bear.webp',
+        ],
+        'boar' => [
+            'label' => 'Boar', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/monsters/woodland_boar.webp',
+        ],
+        'crocodile' => [
+            'label' => 'Crocodile', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/monsters/crocodile.webp',
+        ],
+        'horse' => [
+            'label' => 'Horse', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/monsters/horse.webp',
+        ],
+    ],
+    'Monsters' => [
+        'red-dragon' => [
+            'label' => 'Red dragon', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/monsters/fire-dragon.webp',
+        ],
+        'wyvern' => [
+            'label' => 'Wyvern', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/campaigns/Sceptre_of_Fire/images/portraits/monsters/wyrm.webp',
+        ],
+        'griffon' => [
+            'label' => 'Griffon', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/monsters/gryphon.webp',
+        ],
+        'nightmare' => [
+            'label' => 'Nightmare', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/monsters/nightmare.webp',
+        ],
+        'ogre' => [
+            'label' => 'Ogre', 'author' => 'Justin Nichols (JustinOperable)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/monsters/ogre.webp',
+        ],
+        'yeti' => [
+            'label' => 'Yeti', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/monsters/yeti.webp',
+        ],
+        'young-troll' => [
+            'label' => 'Young troll', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/trolls/whelp.webp',
+        ],
+        'goblin-wolf-rider' => [
+            'label' => 'Goblin wolf rider', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/goblins/wolf-rider.webp',
+        ],
+        'naga-warrior' => [
+            'label' => 'Naga warrior', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/nagas/myrmidon.webp',
+        ],
+        'mud-monster' => [
+            'label' => 'Mud monster', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/monsters/giant-mudcrawler.webp',
+        ],
+        'fire-elemental' => [
+            'label' => 'Fire elemental', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/monsters/fire_guardian.webp',
+        ],
+        'genie' => [
+            'label' => 'Genie', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/monsters/jinn.webp',
+        ],
+        'flesh-golem' => [
+            'label' => 'Flesh golem', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/campaigns/Under_the_Burning_Suns/images/portraits/monsters/flesh_golem.webp',
+        ],
+        'giant-cuttlefish' => [
+            'label' => 'Giant cuttlefish', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/monsters/cuttlefish.webp',
+        ],
+    ],
+    'Undead' => [
+        'skeleton' => [
+            'label' => 'Skeleton', 'author' => 'Chris Wilson (Valkier)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/undead/skeleton.webp',
+        ],
+        'skeleton-archer' => [
+            'label' => 'Skeleton archer', 'author' => 'Chris Wilson (Valkier)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/undead/archer.webp',
+        ],
+        'skeleton-knight' => [
+            'label' => 'Skeleton knight', 'author' => 'Chris Wilson (Valkier)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/undead/revenant.webp',
+        ],
+        'death-knight' => [
+            'label' => 'Death knight', 'author' => 'Phil Barber (thespaceinvader) and Christian Sirviö (Girgistian)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/undead/death-knight.webp',
+        ],
+        'zombie' => [
+            'label' => 'Zombie', 'author' => 'doofus-01', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/undead/walking-corpse.webp',
+        ],
+        'ghoul' => [
+            'label' => 'Ghoul', 'author' => 'Chris Wilson (Valkier)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/undead/ghoul.webp',
+        ],
+        'ghost' => [
+            'label' => 'Ghost', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/undead/ghost.webp',
+        ],
+        'wraith' => [
+            'label' => 'Wraith', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/undead/wraith.webp',
+        ],
+        'spectre' => [
+            'label' => 'Spectre', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/undead/spectre.webp',
+        ],
+    ],
 ];
 
 /** Details of one portrait, or null if there is no such portrait. */
@@ -333,6 +487,7 @@ function remove_uploaded_portraits(int $userId, array $keys): void
 {
     foreach (array_intersect(uploaded_portraits(), $keys) as $id => $key) {
         query("UPDATE characters SET portrait = '' WHERE user_id = ? AND portrait = ?", [$userId, $key]);
+        query("UPDATE campaign_creatures SET portrait = '' WHERE portrait = ?", [$key]);
         query('DELETE FROM portrait_uploads WHERE id = ? AND user_id = ?', [$id, $userId]);
     }
 }

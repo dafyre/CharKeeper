@@ -1,6 +1,9 @@
 <?php
 $numberInput = function (string $field) use (&$c): string {
     [$label, $min, $max] = NUMBER_FIELDS[$field];
+    if ($c['is_creature'] && $field === 'level') {
+        [$label, $max] = ['Challenge rating (1 if lower)', MAX_CHALLENGE];
+    }
     return '<label>' . e($label) . '<input type="number" name="' . $field . '" value="' . e($c[$field]) . "\" min=\"$min\" max=\"$max\" required></label>";
 };
 $textInput = function (string $field, string $label, string $extra = '') use (&$c): string {
@@ -67,6 +70,11 @@ $repeater = function (string $key, string $singular, callable $drawRow, array $b
     <legend>Basics</legend>
     <div class="grid">
       <?= $textInput('name', 'Name', 'required') ?>
+      <?php if ($c['is_creature']): ?>
+      <?= $textInput('species', 'Kind of creature', 'placeholder="Goblin, undead, beast"') ?>
+      <?= $textInput('alignment', 'Alignment', 'list="alignment-list"') ?>
+      <?= $numberInput('level') ?>
+      <?php else: ?>
       <?= $textInput('class', 'Class', 'list="class-list"') ?>
       <?= $textInput('subclass', 'Subclass') ?>
       <?= $textInput('species', 'Species or race', 'list="species-list"') ?>
@@ -74,7 +82,13 @@ $repeater = function (string $key, string $singular, callable $drawRow, array $b
       <?= $textInput('alignment', 'Alignment', 'list="alignment-list"') ?>
       <?= $numberInput('level') ?>
       <?= $numberInput('xp') ?>
+      <?php endif ?>
     </div>
+    <?php if ($c['is_creature']): // edit.js and the form reader expect these ?>
+    <input type="hidden" name="class" value="">
+    <input type="hidden" name="xp" value="0">
+    <p class="muted roll-hint">The proficiency bonus comes from the challenge rating.</p>
+    <?php endif ?>
   </fieldset>
 
   <fieldset class="panel">
@@ -110,9 +124,9 @@ $repeater = function (string $key, string $singular, callable $drawRow, array $b
         </div>
         <?php endforeach ?>
       </div>
-      <p class="muted">Pictures ticked “Remove” are deleted when you save, from every character that uses them.</p>
+      <p class="muted">Pictures ticked “Remove” are deleted when you save, from every character and creature that uses them.</p>
       <?php endif ?>
-      <?php foreach (PORTRAITS as $group => $portraits): ?>
+      <?php foreach ($c['is_creature'] ? array_reverse(PORTRAITS, true) : PORTRAITS as $group => $portraits): ?>
       <h3><?= e($group) ?></h3>
       <div class="portrait-grid">
         <?php foreach ($portraits as $key => $portrait): ?>
@@ -146,9 +160,9 @@ $repeater = function (string $key, string $singular, callable $drawRow, array $b
     <div class="grid">
       <div class="with-button">
         <?= $numberInput('max_hp') ?>
-        <button type="button" id="suggest-hp">Use average</button>
+        <button type="button" id="suggest-hp"<?= $c['is_creature'] ? ' hidden' : '' ?>>Use average</button>
       </div>
-      <label>Hit die
+      <label<?= $c['is_creature'] ? ' hidden' : '' ?>>Hit die
         <select name="hit_die"><?php foreach (HIT_DICE as $die): ?><option value="<?= $die ?>"<?= $die === $c['hit_die'] ? ' selected' : '' ?>>d<?= $die ?></option><?php endforeach ?></select>
       </label>
       <?= $numberInput('armor_class') ?>
@@ -184,7 +198,7 @@ $repeater = function (string $key, string $singular, callable $drawRow, array $b
     <?php for ($level = 1; $level <= 9; $level++): ?>
       <label>Level <?= $level ?> slots<input type="number" name="slots[<?= $level ?>]" value="<?= e($c['slots'][$level]['total'] ?? 0) ?>" min="0" max="9"></label>
     <?php endfor ?>
-      <button type="button" id="fill-slots">Fill for class and level</button>
+      <button type="button" id="fill-slots"<?= $c['is_creature'] ? ' hidden' : '' ?>>Fill for class and level</button>
     </div>
     <p class="muted">Spells with “Attack roll” ticked are listed with your attacks. Untick it for spells like Shield or Fireball.</p>
     <?php $repeater('spells', 'spell', $spellRow, ['name' => '', 'level' => 0, 'prepared' => 0, 'attack_roll' => 1, 'damage' => '', 'notes' => '']) ?>
@@ -204,9 +218,9 @@ $repeater = function (string $key, string $singular, callable $drawRow, array $b
   </fieldset>
 
   <div class="save-bar">
-    <button class="primary">Save character</button>
-    <a class="button" href="<?= $id === null ? 'index.php' : 'character.php?id=' . e($id) ?>">Cancel</a>
-    <?php if ($id !== null): ?><a class="delete-link" href="delete.php?id=<?= e($id) ?>">Delete character</a><?php endif ?>
+    <button class="primary"><?= $c['is_creature'] ? 'Save creature' : 'Save character' ?></button>
+    <a class="button" href="<?= $c['is_creature'] ? 'creatures.php' : ($id === null ? 'index.php' : 'character.php?id=' . e($id)) ?>">Cancel</a>
+    <?php if ($id !== null): ?><a class="delete-link" href="delete.php?id=<?= e($id) ?>">Delete <?= $c['is_creature'] ? 'creature' : 'character' ?></a><?php endif ?>
   </div>
   <input type="hidden" name="form_complete" value="1">
 </form>

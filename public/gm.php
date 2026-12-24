@@ -17,6 +17,7 @@ $page = 'gm.php';
 $fighters = $campaign['fighters'];
 $order = fight_order($fighters);
 $current = $fighters[$campaign['turn']] ?? null;
+$creatures = list_creatures($userId);
 $views = dirname(__DIR__) . '/src/views';
 
 ob_start();

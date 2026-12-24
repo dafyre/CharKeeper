@@ -119,6 +119,25 @@ function campaign_fighters(array $campaign): array
     return $fighters;
 }
 
+/** The sheet a character or creature acts with, or null for a creature without one. */
+function fighter_sheet(array $fighter): ?array
+{
+    if ($fighter['is_character']) {
+        return find_character($fighter['user_id'], $fighter['id']);
+    }
+    if ($fighter['sheet'] === null) {
+        return null;
+    }
+    // What changes in a campaign is kept in the creature's own columns.
+    return array_intersect_key($fighter, ['id' => 0, 'name' => 0, 'armor_class' => 0, 'max_hp' => 0, 'current_hp' => 0, 'temp_hp' => 0])
+        + from_json($fighter['sheet']);
+}
+
+function can_act(array $fighter): bool
+{
+    return $fighter['is_character'] || $fighter['sheet'] !== null;
+}
+
 /** The keys of everyone in the fight, first to act first. Ties go to the higher bonus. */
 function fight_order(array $fighters): array
 {
@@ -206,14 +225,24 @@ function campaign_portrait_url(array $fighter, int $campaignId): ?string
     return str_starts_with($key, 'upload-') ? 'portrait.php?id=' . (int) substr($key, 7) . "&campaign=$campaignId" : portrait_url($key);
 }
 
-/** The owner of a picture that a character in this campaign uses, or 0 if this user can't see it that way. */
+/** The owner of a picture that someone in this campaign uses, or 0 if this user can't see it that way. */
 function campaign_picture_owner(int $userId, int $campaignId, int $pictureId): int
 {
-    return (int) query(
-        'SELECT c.user_id FROM characters c JOIN campaign_members m ON m.campaign_id = c.campaign_id AND m.user_id = ? AND m.joined = 1
-         WHERE c.campaign_id = ? AND c.portrait = ? LIMIT 1',
-        [$userId, $campaignId, "upload-$pictureId"]
-    )->fetchColumn();
+    $campaign = find_campaign($userId, $campaignId);
+    if ($campaign === null || !$campaign['joined']) {
+        return 0;
+    }
+    foreach ($campaign['creatures'] as $creature) {
+        if ($creature['portrait'] === "upload-$pictureId" && ($campaign['gm_mode'] || !$creature['hidden'])) {
+            return (int) query('SELECT user_id FROM portrait_uploads WHERE id = ?', [$pictureId])->fetchColumn();
+        }
+    }
+    foreach ($campaign['characters'] as $c) {
+        if ($c['portrait'] === "upload-$pictureId") {
+            return $c['user_id'];
+        }
+    }
+    return 0;
 }
 
 /** The map picture as [mime type, image], or null if this user isn't in its campaign. */

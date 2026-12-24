@@ -67,7 +67,7 @@ $scene = function () use ($campaign): void {
   <?php if ($others): ?>
   <h3>Also here</h3>
   <ul class="lines">
-  <?php foreach ($others as $f): ?><li><?= e($f['name']) ?> <span class="tag"><?= condition_word($f['current_hp'], $f['max_hp']) ?></span></li><?php endforeach ?>
+  <?php foreach ($others as $f): ?><li class="also"><?php if (($picture = campaign_portrait_url($f, $id)) !== null) echo portrait_img($picture, $f['name']) ?><?= e($f['name']) ?> <span class="tag"><?= condition_word($f['current_hp'], $f['max_hp']) ?></span></li><?php endforeach ?>
   </ul>
   <?php endif ?>
 </section>

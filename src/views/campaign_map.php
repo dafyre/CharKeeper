@@ -18,8 +18,8 @@ $waiting = array_filter($fighters, fn($f) => $f['map_x'] === null && $canMove($f
         $movable = $canMove($f);
         $x = $f['map_x'] / MAP_UNITS * $map['width'];
         $y = $f['map_y'] / MAP_UNITS * $map['height'];
-        $url = $f['is_character'] ? campaign_portrait_url($f, $id) : null;
-        $class = 'icon' . ($movable ? ' movable' : '') . ($f['key'] === $campaign['turn'] ? ' active' : '') . ($f['is_character'] ? '' : ' creature')
+        $url = campaign_portrait_url($f, $id);
+        $class = 'icon' . ($movable ? ' movable' : '') . ($f['key'] === $campaign['turn'] ? ' active' : '') . ($f['is_character'] ? '' : ' creature') . ($url === null ? '' : ' pictured')
             . ($f['hidden'] ? ' hidden-icon' : '') . ($f['current_hp'] === 0 ? ' down' : '');
         ?>
     <g class="<?= $class ?>" transform="translate(<?= round($x, 1) ?> <?= round($y, 1) ?>)" data-who="<?= $f['key'] ?>"<?= $movable ? ' tabindex="0" role="button" aria-label="' . e($f['name']) . ', move with the arrow keys"' : '' ?>>

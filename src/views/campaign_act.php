@@ -1,6 +1,6 @@
 <?php
 // Attacks and spells for the character whose turn it is, $current. $fighters are the ones this page can show.
-$sheet = find_character($current['user_id'], $current['id']);
+$sheet = fighter_sheet($current);
 $stats = derived_stats($sheet);
 $targets = ['Creatures' => [], 'Characters' => []];
 foreach ($order as $key) {
@@ -10,8 +10,8 @@ foreach ($order as $key) {
             . ($key === $current['key'] ? ' (self, for healing)' : '') . ($f['current_hp'] === 0 ? ' (down)' : '');
     }
 }
-// Start with someone who is still standing.
-$firstTarget = array_values(array_filter($order, fn($key) => isset($fighters[$key]) && !$fighters[$key]['is_character'] && $fighters[$key]['current_hp'] > 0))[0] ?? '';
+// Start with someone on the other side who is still standing.
+$firstTarget = array_values(array_filter($order, fn($key) => isset($fighters[$key]) && $fighters[$key]['is_character'] !== $current['is_character'] && $fighters[$key]['current_hp'] > 0))[0] ?? '';
 $attackLabels = fn(array $attacks): array => array_map(
     fn($attack) => $attack['name'] . ' (' . rtrim(implode(', ', attack_line($attack, $stats)), ', ') . ')',
     $attacks
@@ -58,4 +58,4 @@ if ($sheet['current_hp'] === 0): ?>
     </div>
   </details>
 </form>
-<?php if ($sheet['spells'] && !$sheet['spell_ability']): ?><p class="muted roll-hint">To cast <?= e($sheet['name']) ?>’s spells, choose a spellcasting ability on the sheet’s Edit page.</p><?php endif ?>
+<?php if ($sheet['spells'] && !$sheet['spell_ability']): ?><p class="muted roll-hint">To cast <?= e($sheet['name']) ?>’s spells, choose a spellcasting ability on the Edit page<?= $current['is_character'] ? '' : ', then add the creature again' ?>.</p><?php endif ?>

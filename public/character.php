@@ -7,6 +7,9 @@ $c = find_character((int) $user['id'], (int) input('id', $_GET));
 if ($c === null) {
     fail(404, 'Character not found', 'It may have been deleted, or it belongs to someone else.');
 }
+if ($c['is_creature']) {
+    redirect("edit.php?id={$c['id']}"); // creatures are played in campaigns, not from a sheet
+}
 $stats = derived_stats($c);
 $ownAttacks = own_attacks($c);
 $rolls = list_rolls($c['id'], RECENT_ROLLS + 1);
