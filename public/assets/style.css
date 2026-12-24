@@ -116,6 +116,7 @@ progress.hp::-moz-progress-bar { background: var(--blood); }
 .roll-panel { margin-bottom: 1rem; }
 .roll-form { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; align-items: end; }
 .roll-form .wide { grid-column: 1 / -1; }
+.roll-hint { margin: .75rem 0 0; }
 .roll-log { list-style: none; margin: 1rem 0 0; padding: 0; }
 .roll-log li { padding: .5rem 0; border-top: 1px solid var(--line); }
 .roll-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .75rem; }

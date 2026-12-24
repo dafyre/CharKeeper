@@ -27,14 +27,15 @@ function record_roll(array $c, array $post): array
     $damageBonus = 0;
 
     if ($kind === 'attack') {
-        $attack = array_column($c['attacks'], null, 'id')[$which] ?? null;
+        $attack = array_column($c['attacks'], null, 'id')[$which] ?? general_attacks($c)[$which] ?? null;
         if ($attack === null) {
             throw new InvalidArgumentException('That attack has changed since this page opened. Reload the page and try again.');
         }
         $label = $attack['name'];
         $modifier = attack_bonus($attack, $stats);
         $damageDice = $attack['damage'];
-        $damageBonus = damage_bonus($attack, $stats);
+        // A spell's damage doesn't normally include the ability modifier.
+        $damageBonus = $which === 'spell' ? 0 : damage_bonus($attack, $stats);
     } elseif ($kind === 'save' && isset(ABILITIES[$which])) {
         $label = ABILITIES[$which] . ' save';
         $modifier = $stats['saves'][$which];

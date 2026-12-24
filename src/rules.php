@@ -147,6 +147,22 @@ function attack_bonus(array $attack, array $derived): int
     return damage_bonus($attack, $derived) + ($attack['proficient'] ? $derived['prof'] : 0);
 }
 
+/** Attacks anyone can make, for when the weapon isn't saved on the sheet. All count as proficient. */
+function general_attacks(array $c): array
+{
+    $attack = fn(string $name, string $ability, string $damage = ''): array =>
+        ['name' => $name, 'ability' => $ability, 'proficient' => 1, 'bonus' => 0, 'damage' => $damage];
+    $attacks = [
+        'melee'   => $attack('Melee attack', 'str'),
+        'ranged'  => $attack('Ranged attack', 'dex'),
+        'unarmed' => $attack('Unarmed strike', 'str', '1'),
+    ];
+    if ($c['spell_ability']) {
+        $attacks['spell'] = $attack('Spell attack', $c['spell_ability']);
+    }
+    return $attacks;
+}
+
 /** To-hit bonus and damage text for one attack, such as ['+5', '1d8+3']. */
 function attack_line(array $attack, array $derived): array
 {
