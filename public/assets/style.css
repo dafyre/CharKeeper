@@ -225,6 +225,7 @@ summary { min-height: 2.75rem; line-height: 2.75rem; color: var(--accent); font-
 .inline-form, .map-upload { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
 .inline-form input { width: 6rem; }
 .map-upload label { flex: 0 1 26rem; min-width: 0; }
+.map-upload .token-size { flex: 0 1 8rem; }
 .map-tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; }
 .turn-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
 .turn-bar:has(details[open]) { position: static; }

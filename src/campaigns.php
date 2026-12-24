@@ -15,7 +15,8 @@ const MAX_PARTY_EACH = 10;           // characters one player can have in a camp
 const MAP_UNITS = 10000;             // positions on a map go from 0 to this, across and down
 const MAX_MAP_SIDE = 4096;           // pixels
 const MAX_MAP_BYTES = 2000000;       // PHP's usual upload limit is 2 MB. map.js shrinks pictures to fit.
-const ICON_SIZES = [3 => 'Tiny', 4 => 'Small', 6 => 'Medium', 9 => 'Large', 13 => 'Huge'];
+const TOKEN_SIZES = [4 => 'Small', 6 => 'Medium', 9 => 'Large']; // percent of a map's longer side, saved with each map
+const DEFAULT_TOKEN_SIZE = 6;
 
 function list_campaigns(int $userId): array
 {
@@ -67,6 +68,9 @@ function find_campaign(int $userId, int $id, bool $lock = false): ?array
     $g['characters'] = campaign_characters($id);
     $g['creatures'] = query('SELECT * FROM campaign_creatures WHERE campaign_id = ? ORDER BY id', [$id])->fetchAll();
     $g['map'] = query('SELECT id, width, height, icon_size FROM campaign_maps WHERE campaign_id = ?', [$id])->fetch() ?: null;
+    if ($g['map'] !== null) { // there used to be a smaller and a bigger size
+        $g['map']['icon_size'] = max(min(array_keys(TOKEN_SIZES)), min(max(array_keys(TOKEN_SIZES)), $g['map']['icon_size']));
+    }
     $g['gm_ids'] = array_values(array_unique(array_column(array_filter($g['characters'], fn($c) => $c['is_gm'] === 1), 'user_id')));
     $g['user_id'] = $userId;
     $g['joined'] = $me['joined'] === 1;

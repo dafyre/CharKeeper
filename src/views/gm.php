@@ -55,7 +55,7 @@ $groups = [
 <?php if ($campaign['map']): require __DIR__ . '/campaign_map.php'; ?>
 <div class="map-tools">
   <?php $form('icon-size', 'inline-form') ?>
-    <label>Icon size<select name="size"><?php foreach (ICON_SIZES as $size => $label): ?><option value="<?= $size ?>"<?= $size === $campaign['map']['icon_size'] ? ' selected' : '' ?>><?= $label ?></option><?php endforeach ?></select></label>
+    <label>Token size on this map<select name="size"><?php foreach (TOKEN_SIZES as $size => $label): ?><option value="<?= $size ?>"<?= $size === $campaign['map']['icon_size'] ? ' selected' : '' ?>><?= $label ?></option><?php endforeach ?></select></label>
     <button name="do" value="icon_size">Change</button>
   </form>
   <details data-key="map-remove"><summary>Remove map</summary><?php $form('map-remove') ?><button name="do" value="map_remove" class="danger">Remove map and icons</button></form></details>

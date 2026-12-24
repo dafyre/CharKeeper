@@ -76,7 +76,7 @@ Whoever starts a campaign picks one of their characters to be its GM, and a camp
 
 A player can put their icon on the map at any time. While a fight is on, they can then move it only on their own turn. Without a fight there are no turns, so they can move it freely. CharKeeper doesn't measure distances. Creatures can be hidden, which keeps them out of everything players see.
 
-Maps are JPEG, PNG or WebP pictures. The browser shrinks big ones to fit in 2 MB. A new map replaces the old one.
+Maps are JPEG, PNG or WebP pictures. The browser shrinks big ones to fit in 2 MB. A new map replaces the old one. Each map has its own token size, small, medium or large, chosen when it's uploaded or later in GM mode.
 
 When someone leaves, or a campaign is deleted, its characters move to their players' own lists with everything they gained.
 

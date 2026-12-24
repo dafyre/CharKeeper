@@ -61,7 +61,7 @@ function campaign_action(int $userId, int $id, array $post, array $files = []): 
             'creature_save'   => save_creature($campaign, $post),
             'creature_show', 'creature_hide' => show_creature($campaign, $action === 'creature_show', $post),
             'creature_remove' => remove_creature($campaign, $post),
-            'map'             => save_map($campaign, $files),
+            'map'             => save_map($campaign, $post, $files),
             'map_remove'      => remove_map($campaign),
             'invite'          => invite_player($campaign, $post),
             'allow', 'disallow' => set_gm_mode($campaign, $action === 'allow', $post),
@@ -532,8 +532,9 @@ function remove_creature(array $campaign, array $post): string
 // The map
 
 /** Keep a new map picture. It replaces the old one, so every icon comes off. map.js has already shrunk big ones. */
-function save_map(array $campaign, array $files): string
+function save_map(array $campaign, array $post, array $files): string
 {
+    $size = input('size', $post) === '' ? DEFAULT_TOKEN_SIZE : read_token_size($post);
     $file = $files['picture'] ?? null;
     $status = $file['error'] ?? UPLOAD_ERR_NO_FILE;
     if ($status === UPLOAD_ERR_NO_FILE) {
@@ -553,7 +554,7 @@ function save_map(array $campaign, array $files): string
     remove_map($campaign);
     query(
         'INSERT INTO campaign_maps (campaign_id, mime_type, image, width, height, icon_size) VALUES (?, ?, ?, ?, ?, ?)',
-        [$campaign['id'], $info['mime'], $image, $info[0], $info[1], $campaign['map']['icon_size'] ?? 6]
+        [$campaign['id'], $info['mime'], $image, $info[0], $info[1], $size]
     );
     return 'The map is up. Everyone can place their icons.';
 }
@@ -593,14 +594,17 @@ function take_off_map(array $campaign, array $post): string
     return "{$f['name']} is off the map.";
 }
 
-function set_icon_size(array $campaign, array $post): string
+function read_token_size(array $post): int
 {
     $size = (int) input('size', $post);
-    if (!isset(ICON_SIZES[$size])) {
-        throw new InvalidArgumentException('Choose an icon size.');
-    }
+    return isset(TOKEN_SIZES[$size]) ? $size : throw new InvalidArgumentException('Choose small, medium or large tokens.');
+}
+
+function set_icon_size(array $campaign, array $post): string
+{
+    $size = read_token_size($post);
     query('UPDATE campaign_maps SET icon_size = ? WHERE campaign_id = ?', [$size, $campaign['id']]);
-    return 'Icon size changed.';
+    return 'Tokens on this map are ' . strtolower(TOKEN_SIZES[$size]) . ' now.';
 }
 
 /** Handle a form sent to campaign.php or gm.php, then send the browser on. live.js sends most of them in the background. */

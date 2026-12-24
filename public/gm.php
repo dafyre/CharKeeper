@@ -33,6 +33,7 @@ page_top("GM: {$campaign['name']}", $user, ['times.js', 'live.js', 'map.js']);
   <form class="map-upload" id="map-form" method="post" action="gm.php?id=<?= e($id) ?>" enctype="multipart/form-data" data-key="map-upload">
     <?= csrf_field() ?>
     <label>Picture (JPEG, PNG or WebP)<input type="file" name="picture" accept="image/jpeg,image/png,image/webp" required data-max-bytes="<?= MAX_MAP_BYTES ?>" data-max-side="<?= MAX_MAP_SIDE ?>"></label>
+    <label class="token-size">Token size<select name="size"><?php foreach (TOKEN_SIZES as $size => $label): ?><option value="<?= $size ?>"<?= $size === DEFAULT_TOKEN_SIZE ? ' selected' : '' ?>><?= $label ?></option><?php endforeach ?></select></label>
     <button name="do" value="map">Upload map</button>
   </form>
   <p class="muted roll-hint">A new map replaces the old one and takes every icon off it. Anyone in GM mode can upload one.</p>
