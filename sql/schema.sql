@@ -1,10 +1,12 @@
--- CharKeeper database tables. Load this into an empty database:
+-- CharKeeper database tables. public/install.php loads this for you.
+-- To do it by hand, load it into an empty database:
 --   mysql -u charkeeper -p charkeeper < sql/schema.sql
 
 CREATE TABLE users (
     id            INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     username      VARCHAR(32)  NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
+    is_admin      TINYINT UNSIGNED NOT NULL DEFAULT 0,
     created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

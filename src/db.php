@@ -1,30 +1,39 @@
 <?php
 declare(strict_types=1);
 
+const CONFIG_FILE = __DIR__ . '/../config.php';
+
 function config(string $key): mixed
 {
     static $config = null;
     if ($config === null) {
-        $file = dirname(__DIR__) . '/config.php';
-        if (!is_file($file)) {
-            throw new SetupError('config.php is missing. Copy config.example.php to config.php and fill in your database details.');
+        if (!is_file(CONFIG_FILE)) {
+            throw new SetupError('config.php is missing. Open install.php in your browser to create it.');
         }
-        $config = require $file;
+        $config = require CONFIG_FILE;
     }
     return $config[$key] ?? null;
 }
 
-function db(): PDO
+function connect(string $host, int $port, string $name, string $user, string $password): PDO
+{
+    return new PDO("mysql:host=$host;port=$port;dbname=$name;charset=utf8mb4", $user, $password, [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES   => false,
+    ]);
+}
+
+/** The shared connection. The installer passes one in, because config.php doesn't exist yet. */
+function db(?PDO $use = null): PDO
 {
     static $pdo = null;
+    if ($use !== null) {
+        $pdo = $use;
+    }
     if ($pdo === null) {
-        $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', config('db_host'), config('db_port') ?? 3306, config('db_name'));
         try {
-            $pdo = new PDO($dsn, config('db_user'), config('db_pass'), [
-                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES   => false,
-            ]);
+            $pdo = connect(config('db_host'), config('db_port') ?? 3306, config('db_name'), config('db_user'), config('db_pass'));
         } catch (PDOException $e) {
             throw new SetupError('CharKeeper could not connect to MySQL. Check that it is running and that the details in config.php are right.', 0, $e);
         }

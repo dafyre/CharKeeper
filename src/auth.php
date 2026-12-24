@@ -45,13 +45,17 @@ function password_problem(string $password): ?string
     return null;
 }
 
+function username_problem(string $username): ?string
+{
+    return preg_match('/^[A-Za-z0-9_-]{3,32}$/D', $username)
+        ? null
+        : 'Usernames are 3 to 32 letters, numbers, dashes or underscores.';
+}
+
 /** Create an account. Returns [user id, null] or [null, what went wrong]. */
 function register_user(string $username, string $password): array
 {
-    if (!preg_match('/^[A-Za-z0-9_-]{3,32}$/', $username)) {
-        return [null, 'Usernames are 3 to 32 letters, numbers, dashes or underscores.'];
-    }
-    if ($problem = password_problem($password)) {
+    if ($problem = username_problem($username) ?? password_problem($password)) {
         return [null, $problem];
     }
     try {

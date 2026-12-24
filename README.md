@@ -19,31 +19,27 @@ You need PHP 8.1 or newer with the `pdo_mysql` and `mbstring` extensions, and My
    GRANT ALL ON charkeeper.* TO 'charkeeper'@'localhost';
    ```
 
-2. Load the tables:
-
-   ```sh
-   mysql -u charkeeper -p charkeeper < sql/schema.sql
-   ```
-
-3. Copy `config.example.php` to `config.php` and put your database password in it.
-
-4. Start it on your own computer:
+2. Start CharKeeper on your own computer:
 
    ```sh
    php -S localhost:8000 -t public
    ```
 
-   Open http://localhost:8000 and create an account.
+3. Open http://localhost:8000. With no `config.php` yet, you land on the installer. Enter the database details and choose an admin username and password. It creates the tables and your account, then writes `config.php`.
+
+The installer turns itself off once `config.php` exists, and it never changes a database that already has CharKeeper tables. To reconnect to one, copy `config.example.php` to `config.php` and fill it in. If the web server can't write to the project folder, the installer shows you the file to save yourself.
 
 ### On a web server
 
-Point the site's document root at the `public` folder, not at the project folder, so `config.php` and the source can't be requested. Use HTTPS. Once you have an account, set `allow_registration` to `false` in `config.php` if nobody else should sign up.
+Point the site's document root at the `public` folder, not at the project folder, so `config.php` and the source can't be requested. Use HTTPS. Run the installer as soon as the files are uploaded, because until then anyone who finds the site could run it. To open or close sign-ups later, change `allow_registration` in `config.php`.
 
 ### Forgotten password
 
 ```sh
 php bin/set-password.php your-username
 ```
+
+The installer makes `config.php` readable only by the web server's user, so on a server you may need `sudo -u www-data` in front of this.
 
 ## Rules it follows
 
