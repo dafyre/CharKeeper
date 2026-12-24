@@ -3,6 +3,15 @@
 require __DIR__ . '/campaign_form.php';
 $party = array_filter($fighters, fn($f) => $f['is_character']);
 $others = array_filter($fighters, fn($f) => !$f['is_character']);
+$scene = function () use ($campaign): void {
+    if ($campaign['scene'] === '') {
+        return;
+    } ?>
+<section class="panel">
+  <h2>The scene</h2>
+  <p class="prose"><?= e($campaign['scene']) ?></p>
+</section>
+<?php };
 ?>
 <div class="title-row">
   <div>
@@ -12,8 +21,10 @@ $others = array_filter($fighters, fn($f) => !$f['is_character']);
   <?php if ($campaign['gm_mode']): ?><a class="button primary" href="gm.php?id=<?= e($id) ?>" target="_blank">Open GM mode<span class="sr"> (in a new tab)</span></a><?php endif ?>
 </div>
 
+<?php if (!$campaign['map']): ?>
 <div class="table-top">
 <div class="column">
+<?php endif ?>
 <?php if ($campaign['round']): ?>
 <section class="panel<?= $myTurn ? ' undo-request' : '' ?>">
   <div class="title-row turn-head">
@@ -31,14 +42,12 @@ $others = array_filter($fighters, fn($f) => !$f['is_character']);
   </ol>
 </section>
 <?php endif ?>
-<?php if ($campaign['map']) require __DIR__ . '/campaign_map.php' ?>
-<?php if ($campaign['scene'] !== ''): ?>
-<section class="panel">
-  <h2>The scene</h2>
-  <p class="prose"><?= e($campaign['scene']) ?></p>
-</section>
+<?php if ($campaign['map']): // it takes the whole width of the screen, above the party and the log
+    require __DIR__ . '/campaign_map.php' ?>
+<div class="table-top">
+<div class="column">
 <?php endif ?>
-
+<?php if (!$campaign['map']) $scene() ?>
 <section class="panel">
   <h2>The party</h2>
   <ul class="cast">
@@ -61,6 +70,7 @@ $others = array_filter($fighters, fn($f) => !$f['is_character']);
   </ul>
   <?php endif ?>
 </section>
+<?php if ($campaign['map']) $scene() // the party goes right beside the log ?>
 </div>
 
 <?php require __DIR__ . '/campaign_log.php' ?>

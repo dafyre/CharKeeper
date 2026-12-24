@@ -251,7 +251,15 @@ summary { min-height: 2.75rem; line-height: 2.75rem; color: var(--accent); font-
 .table-top textarea { margin-bottom: .5rem; }
 .campaign-more p { max-width: 65ch; }
 
-#map { display: block; width: 100%; height: auto; max-height: 85vh; border-radius: 6px; background: var(--sunk); }
+/* With a map, it runs from one edge of the screen to the other, and the rest keeps its usual width. */
+main:has(.map-panel) { max-width: none; }
+main:has(.map-panel) > :not(#live), #live > :not(.map-panel) { width: 100%; max-width: 68rem; margin-inline: auto; }
+/* Messages float, so the map stays put when one appears. */
+main:has(.map-panel) > #live-status:not(:empty) { position: fixed; top: auto; bottom: 1rem; left: 1rem; right: 1rem; z-index: 3; width: fit-content; margin: 0 auto; padding: .5rem 1rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); pointer-events: none; }
+.map-panel { margin-inline: -1rem; padding-inline: 0; border-inline: 0; border-radius: 0; }
+.map-panel > :not(svg) { max-width: 68rem; margin-inline: auto; padding-inline: 1rem; }
+#map { display: block; width: 100%; height: auto; background: var(--sunk); }
+#map.tall { max-height: 95vh; }
 #map.placing { cursor: crosshair; }
 .icon-back { fill: var(--portrait); }
 .icon-ring { fill: none; stroke: #ffffff; }

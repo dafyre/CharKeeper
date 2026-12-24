@@ -51,8 +51,7 @@ $groups = [
 <?php endif ?>
 </section>
 
-<div class="table-top">
-<div class="column">
+<?php // The map takes the whole width of the screen, above the lists and the log. ?>
 <?php if ($campaign['map']): require __DIR__ . '/campaign_map.php'; ?>
 <div class="map-tools">
   <?php $form('icon-size', 'inline-form') ?>
@@ -61,7 +60,10 @@ $groups = [
   </form>
   <details data-key="map-remove"><summary>Remove map</summary><?php $form('map-remove') ?><button name="do" value="map_remove" class="danger">Remove map and icons</button></form></details>
 </div>
-<?php else: ?>
+<?php endif ?>
+<div class="table-top">
+<div class="column">
+<?php if (!$campaign['map']): ?>
 <p class="muted">No map yet. <a href="#map-form">Upload a map</a> for everyone to place their icons on.</p>
 <?php endif ?>
 

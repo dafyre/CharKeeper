@@ -11,7 +11,7 @@ $waiting = array_filter($fighters, fn($f) => $f['map_x'] === null && $canMove($f
 ?>
 <section class="panel map-panel">
   <h2>Map</h2>
-  <svg id="map" viewBox="0 0 <?= $map['width'] ?> <?= $map['height'] ?>" data-map="<?= $map['id'] ?>" data-units="<?= MAP_UNITS ?>" role="group" aria-label="Map">
+  <svg id="map"<?= $map['height'] > $map['width'] ? ' class="tall"' : '' ?> viewBox="0 0 <?= $map['width'] ?> <?= $map['height'] ?>" data-map="<?= $map['id'] ?>" data-units="<?= MAP_UNITS ?>" role="group" aria-label="Map">
     <defs><clipPath id="icon-shape"><circle r="<?= $radius ?>"/></clipPath></defs>
     <image id="map-image" href="map.php?id=<?= $map['id'] ?>" width="<?= $map['width'] ?>" height="<?= $map['height'] ?>"/>
     <?php foreach ($placed as $f):
