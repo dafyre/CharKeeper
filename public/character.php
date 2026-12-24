@@ -114,14 +114,7 @@ if ($c['campaign_id'] !== null): ?>
 
     <section class="panel">
       <h2>Inventory</h2>
-      <form class="play coins" method="post" action="play.php">
-        <?= csrf_field() ?>
-        <input type="hidden" name="id" value="<?= e($c['id']) ?>">
-        <?php foreach (COINS as $coin => $label): ?>
-        <label><?= $label ?><input type="number" name="<?= $coin ?>" value="<?= e($c[$coin]) ?>" min="0" max="99999999" inputmode="numeric" required></label>
-        <?php endforeach ?>
-        <button name="do" value="coins">Save coins</button>
-      </form>
+      <div id="coins"><?php require dirname(__DIR__) . '/src/views/coins.php' ?></div>
       <?php if ($c['items']): ?>
       <ul class="lines">
         <?php foreach ($c['items'] as $item): ?>

@@ -35,17 +35,21 @@ async function send(data) {
     showStatus(reply.error, true);
     return;
   }
+  if (data.get('do') !== 'coins' && typingCoins()) reply.html.coins = undefined;
   redraw(reply.html, data.has('amount'));
   if (data.get('do') === 'roll') resetRollForm();
   showStatus(reply.message, false);
 }
+
+// Coins that were changed on the page but not saved yet must survive a redraw.
+const typingCoins = () => [...document.querySelectorAll('#coins input[type=number]')].some((el) => el.value !== el.defaultValue);
 
 function redraw(parts, clearAmount) {
   const amount = document.getElementById('hp-amount').value;
   const focus = describeFocus();
   for (const [id, html] of Object.entries(parts)) {
     const target = document.getElementById(id);
-    if (target) target.innerHTML = html;
+    if (target && html !== undefined) target.innerHTML = html;
   }
   if (!clearAmount) document.getElementById('hp-amount').value = amount;
   showLocalTimes();
@@ -54,7 +58,7 @@ function redraw(parts, clearAmount) {
 
 // Redrawing replaces the button you just pressed, so put keyboard focus back.
 function describeFocus() {
-  const part = document.activeElement.closest('#vitals, #slots, #rolls');
+  const part = document.activeElement.closest('#vitals, #slots, #rolls, #coins');
   if (!part) return null;
   const controls = [...part.querySelectorAll('button, input:not([type=hidden])')];
   const { name, value } = document.activeElement;
@@ -101,7 +105,7 @@ function showStatus(message, isError) {
   statusLine.classList.toggle('is-error', isError);
 }
 
-// A GM can change the hit points of a character in a campaign, so keep those up to date.
+// A GM can change the hit points and coins of a character in a campaign, so keep those up to date.
 const shared = document.getElementById('vitals').dataset.shared;
 const lastSeen = {};
 
@@ -112,6 +116,7 @@ async function checkSheet() {
     if (!response.ok) return;
     const changed = {};
     for (const [part, html] of Object.entries((await response.json()).html)) {
+      if (part === 'coins' && typingCoins()) continue;
       if (lastSeen[part] !== html) changed[part] = html;
       lastSeen[part] = html;
     }

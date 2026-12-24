@@ -361,7 +361,10 @@ function play_action(int $userId, int $id, array $post): ?string
                 break;
             case 'coins':
                 foreach (COINS as $coin => $label) {
-                    $c[$coin] = play_number($post, $coin, strtolower($label), 0, 99999999);
+                    // 'was' is what the page showed. Only the difference counts, so coins a GM gave since aren't lost.
+                    $typed = play_number($post, $coin, strtolower($label), 0, MAX_COINS);
+                    $was = input("was_$coin", $post) === '' ? $c[$coin] : play_number($post, "was_$coin", strtolower($label), 0, MAX_COINS);
+                    $c[$coin] = max(0, min(MAX_COINS, $c[$coin] + $typed - $was));
                 }
                 $message = 'Coins saved.';
                 break;

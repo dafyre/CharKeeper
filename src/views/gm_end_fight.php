@@ -28,7 +28,13 @@ $itemRow = function (int $i) use ($survivors): void { ?>
       </fieldset>
       <div class="inline-form">
         <label>Experience<input type="number" name="xp" min="0" max="<?= NUMBER_FIELDS['xp'][2] ?>" placeholder="0"></label>
-        <label>How to share it<select name="xp_for"><option value="split">Split evenly</option><option value="each">Each gets this much</option></select></label>
+        <label>How to share experience<select name="xp_for"><option value="split">Split evenly</option><option value="each">Each gets this much</option></select></label>
+      </div>
+      <div class="reward coin-reward">
+        <?php foreach (COINS as $coin => $label): ?>
+        <label><?= $label ?><input type="number" name="<?= $coin ?>" min="0" max="<?= MAX_COINS ?>" placeholder="0"></label>
+        <?php endforeach ?>
+        <label>How to share coins<select name="coins_for"><option value="split">Split evenly</option><option value="each">Each gets this much</option></select></label>
       </div>
       <?php for ($i = 0; $i < 2; $i++) $itemRow($i) ?>
       <details data-key="end-more">

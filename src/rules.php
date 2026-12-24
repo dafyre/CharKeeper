@@ -55,6 +55,7 @@ const ALIGNMENTS = ['Lawful Good', 'Neutral Good', 'Chaotic Good', 'Lawful Neutr
 
 const HIT_DICE = [6, 8, 10, 12];
 
+const MAX_COINS = 99999999; // of one kind
 const COINS = ['cp' => 'Copper', 'sp' => 'Silver', 'ep' => 'Electrum', 'gp' => 'Gold', 'pp' => 'Platinum'];
 
 const FULL_CASTER_SLOTS = [
@@ -314,4 +315,10 @@ function long_rest(array $c): array
 function hp_after_max_change(int $current, int $oldMax, int $newMax): int
 {
     return min($newMax, $current + max(0, $newMax - $oldMax));
+}
+
+/** Coins split between people as evenly as they go. The first ones get the coins that are left over. */
+function split_coins(int $amount, int $people): array
+{
+    return array_map(fn($i) => intdiv($amount, $people) + ($i < $amount % $people ? 1 : 0), range(0, $people - 1));
 }

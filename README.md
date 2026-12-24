@@ -82,7 +82,7 @@ On their turn, a player picks a target and one of their attacks or spells. They 
 
 Creatures are made on the "Your creatures" page, linked from Campaigns and from GM mode. Adding one to a campaign makes a copy of its sheet, so later edits don't change creatures that are already there, and one creature can be in many campaigns. On a creature's turn, GM mode offers its attacks and spells, and they work the same way as a player's. A quick creature without a sheet has only the basics, so the GM enters the damage it does.
 
-When a fight ends, the GM can give experience and items to the characters who survived it. Experience is split evenly, or everyone gets the full amount. Each item goes to one survivor or to all of them. A character at 0 hit points still counts as a survivor unless they failed three death saves, and the GM can untick anyone. Rewards go on the campaign's copy of the character and show in the table log.
+When a fight ends, the GM can give experience, coins and items to the characters who survived it. Experience is split evenly, or everyone gets the full amount. Coins work the same way, and coins that don't split evenly go to the first characters on the list. Each item goes to one survivor or to all of them. A character at 0 hit points still counts as a survivor unless they failed three death saves, and the GM can untick anyone. Rewards go on the campaign's copy of the character and show in the table log.
 
 Creatures can be hidden, which keeps them out of everything players see.
 

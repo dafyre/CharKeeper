@@ -549,7 +549,7 @@ function finish_fight(array $campaign, array $post): string
     }
     $ticked = is_array($post['survivor'] ?? null) ? $post['survivor'] : [];
     $survivors = array_intersect_key(fight_survivors($campaign['fighters']), $ticked);
-    $rewards = [...reward_experience($survivors, $post), ...reward_items($survivors, $post)];
+    $rewards = [...reward_experience($survivors, $post), ...reward_coins($survivors, $post), ...reward_items($survivors, $post)];
     $message = end_fight($campaign);
     foreach ($rewards as $reward) {
         add_campaign_log($campaign['id'], null, $reward);
@@ -575,6 +575,30 @@ function reward_experience(array $survivors, array $post): array
         query('UPDATE characters SET xp = LEAST(xp + ?, ?) WHERE id = ?', [$share, NUMBER_FIELDS['xp'][2], $f['id']]);
     }
     return [join_names(array_column($survivors, 'name')) . (count($survivors) > 1 ? ' each gain ' : ' gains ') . number_format($share) . ' XP.'];
+}
+
+/** Give out coins. Returns what to say about it. */
+function reward_coins(array $survivors, array $post): array
+{
+    $given = [];
+    foreach (COINS as $coin => $label) {
+        $amount = input($coin, $post) === '' ? 0 : play_number($post, $coin, 'the ' . strtolower($label), 0, MAX_COINS);
+        if ($amount === 0) {
+            continue;
+        }
+        if (!$survivors) {
+            throw new InvalidArgumentException('Tick who gets the coins.');
+        }
+        $shares = input('coins_for', $post) === 'each' ? array_fill(0, count($survivors), $amount) : split_coins($amount, count($survivors));
+        foreach (array_combine(array_keys($survivors), $shares) as $key => $share) {
+            if ($share > 0) {
+                // $coin is one of COINS, never from the request.
+                query("UPDATE characters SET $coin = LEAST($coin + ?, ?) WHERE id = ?", [$share, MAX_COINS, $survivors[$key]['id']]);
+                $given[$key][] = number_format($share) . ' ' . strtolower($label);
+            }
+        }
+    }
+    return array_map(fn($key) => "{$survivors[$key]['name']} gets " . join_names($given[$key]) . '.', array_keys($given));
 }
 
 /** Give out items, each to one survivor or to all of them. Returns what to say about it. */

@@ -130,6 +130,9 @@ check('who survived a fight', array_keys(fight_survivors([
     'down' => $lived, 'dead' => ['death_failures' => 3] + $lived, 'away' => ['initiative' => null] + $lived, 'creature' => ['is_character' => false] + $lived,
 ])), ['down']);
 
+check('coins split with some left over', split_coins(8, 3), [3, 3, 2]);
+check('fewer coins than people', split_coins(1, 3), [1, 0, 0]);
+
 $portraits = array_merge(...array_values(PORTRAITS));
 $files = array_map(fn($file) => basename($file, '.webp'), glob(dirname(__DIR__) . '/public/assets/portraits/*.webp'));
 check('every portrait image is credited', array_diff($files, array_keys($portraits)), []);
