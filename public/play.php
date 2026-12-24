@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require dirname(__DIR__) . '/src/bootstrap.php';
 
-// Changes made during play: damage, healing, rests, spell slots, coins.
+// Changes made during play: damage, healing, rests, spell slots, coins, healing items.
 // sheet.js calls this in the background; without JavaScript it redirects back.
 
 $user = require_login();
@@ -21,7 +21,7 @@ $sendParts = function (int $id, array $parts, string $message) use ($user): neve
 // In a campaign the GM can change hit points and coins too, so sheet.js asks how things stand.
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && wants_json()) {
     session_abort(); // asking in the background must not overwrite what another request saves
-    $sendParts((int) input('id', $_GET), ['vitals', 'slots', 'coins'], '');
+    $sendParts((int) input('id', $_GET), ['vitals', 'slots', 'coins', 'items'], '');
 }
 
 require_valid_post();
@@ -44,4 +44,4 @@ if (!wants_json()) {
     redirect("character.php?id=$id");
 }
 
-$sendParts($id, ['vitals', 'slots', 'rolls', 'coins'], $message);
+$sendParts($id, ['vitals', 'slots', 'rolls', 'coins', 'items'], $message);

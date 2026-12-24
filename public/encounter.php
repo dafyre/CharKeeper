@@ -46,7 +46,7 @@ if ($mine !== null) {
     $html = live_region($html, $title, event_message($events[0], $names));
 }
 
-page_top($title, $user, $mine === null ? [] : ['times.js', 'live.js']);
+page_top($title, $user, $mine === null ? ['healing.js'] : ['times.js', 'live.js', 'healing.js']);
 if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif ?>
 <p id="live-status" class="play-status" role="status"></p>
 <?= $html ?>

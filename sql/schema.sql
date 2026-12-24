@@ -131,11 +131,12 @@ CREATE TABLE items (
     character_id INT UNSIGNED      NOT NULL,
     name         VARCHAR(80)       NOT NULL,
     quantity     SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+    healing      VARCHAR(30)       NOT NULL DEFAULT '', -- dice, for an item that heals when it's used
     notes        VARCHAR(255)      NOT NULL DEFAULT '',
     FOREIGN KEY (character_id) REFERENCES characters (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- level 0 = cantrip
+-- level 0 = cantrip. damage has the healing dice when heals is 1, and then attack_roll is 0.
 CREATE TABLE spells (
     id           INT UNSIGNED     NOT NULL AUTO_INCREMENT PRIMARY KEY,
     character_id INT UNSIGNED     NOT NULL,
@@ -143,6 +144,7 @@ CREATE TABLE spells (
     level        TINYINT UNSIGNED NOT NULL DEFAULT 0,
     prepared     TINYINT UNSIGNED NOT NULL DEFAULT 0,
     attack_roll  TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    heals        TINYINT UNSIGNED NOT NULL DEFAULT 0,
     damage       VARCHAR(30)      NOT NULL DEFAULT '',
     notes        VARCHAR(255)     NOT NULL DEFAULT '',
     FOREIGN KEY (character_id) REFERENCES characters (id) ON DELETE CASCADE

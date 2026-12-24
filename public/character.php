@@ -105,7 +105,7 @@ if ($c['campaign_id'] !== null): ?>
       <h3><?= $level ? 'Level ' . e($level) : 'Cantrips' ?></h3>
       <ul class="lines">
         <?php foreach ($spells as $spell): ?>
-        <li><?= e($spell['name']) ?><?php if ($spell['prepared'] && $level): ?> <span class="tag">Prepared</span><?php endif ?><?php if ($spell['notes'] !== ''): ?><small><?= e($spell['notes']) ?></small><?php endif ?></li>
+        <li><?= e($spell['name']) ?><?php if ($spell['prepared'] && $level): ?> <span class="tag">Prepared</span><?php endif ?><?php if ($spell['heals']): ?> <span class="tag"><?= e(rtrim("Heals {$spell['damage']}")) ?></span><?php endif ?><?php if ($spell['notes'] !== ''): ?><small><?= e($spell['notes']) ?></small><?php endif ?></li>
         <?php endforeach ?>
       </ul>
       <?php endforeach ?>
@@ -115,13 +115,7 @@ if ($c['campaign_id'] !== null): ?>
     <section class="panel">
       <h2>Inventory</h2>
       <div id="coins"><?php require dirname(__DIR__) . '/src/views/coins.php' ?></div>
-      <?php if ($c['items']): ?>
-      <ul class="lines">
-        <?php foreach ($c['items'] as $item): ?>
-        <li><?= e($item['name']) ?><?= (int) $item['quantity'] !== 1 ? ' <b>× ' . e($item['quantity']) . '</b>' : '' ?><?php if ($item['notes'] !== ''): ?><small><?= e($item['notes']) ?></small><?php endif ?></li>
-        <?php endforeach ?>
-      </ul>
-      <?php endif ?>
+      <div id="items"><?php require "$views/items.php" ?></div>
     </section>
 
   <?php foreach (LONG_FIELDS as $field => $label): if ($c[$field] === '') continue; ?>

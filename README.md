@@ -10,6 +10,7 @@ A web app for keeping track of fifth edition D&D characters. Plain PHP, HTML, CS
 - **Encounters.** Challenge another player and fight it out turn by turn, each on your own device with your own account, with a chat beside the fight. Or play both sides with two of your own characters. The fight ends when one drops to 0 hit points. Attacks, spells and spell slots come from their sheets, and the sheets themselves don't change.
 - **Campaigns.** Run a story with other players. Each character joins as a copy, so one character can be in several stories. GM mode opens in its own browser tab, with turn order, hit points, creatures, notes and dice. Players move their icons on a map uploaded in GM mode, which can have fog of war over the parts they haven't explored.
 - **Creatures.** Make monsters the way you make characters, with ability scores, attacks, spells and a picture, and use them in any campaign you run.
+- **Healing.** Mark a spell as healing, or give a potion its healing dice. Using an item heals you or an ally and takes one off the quantity.
 - **Everything else.** Attacks, spells, inventory, features and notes.
 
 ## Set up
@@ -71,7 +72,7 @@ Whoever starts a campaign picks one of their characters to be its GM, and a camp
 | | Players | Players with GM mode | GMs |
 | --- | --- | --- | --- |
 | See the scene, party, map and table log, send messages, roll dice | Yes | Yes | Yes |
-| Attack and cast spells in a fight | On their turn | For whoever's turn it is | For whoever's turn it is |
+| Attack, cast spells and use healing items in a fight | On their turn | For whoever's turn it is | For whoever's turn it is |
 | Move icons on the map | Their own, on their turn | Any | Any |
 | Upload or remove the map, change its fog, run fights, give rewards, change hit points, add creatures and objects, write the scene and GM notes | | Yes | Yes |
 | Invite and remove players, choose who has GM mode or is a GM | | | Yes |
@@ -79,6 +80,10 @@ Whoever starts a campaign picks one of their characters to be its GM, and a camp
 A player can put their icon on the map at any time. While a fight is on, they can then move it only on their own turn. Without a fight there are no turns, so they can move it freely. CharKeeper doesn't measure distances.
 
 On their turn, a player picks a target and one of their attacks or spells. They can type in what their own dice show, and CharKeeper adds the bonuses, or let CharKeeper roll. It works out the hit against the target's armor class, or the target's saving throw, then takes the damage off and spends the spell slot. It doesn't limit how often someone acts in a turn. For a spell with several targets, cast it once for each, and choose "Already spent" as the slot after the first.
+
+To mark a spell as healing, tick "Heals" on the Edit page and put its dice under "Damage or healing dice". CharKeeper doesn't add the spellcasting modifier to healing, so include it, such as `2d8+3`. In a fight, choosing that spell sets the effect to healing and the target to the caster, and an ally can be picked instead.
+
+An item heals when it has healing dice, such as `2d4+2` for a Potion of Healing. It then has a Use button on the character's sheet, and is on the list with the attacks and spells in a campaign fight. Using it rolls the dice, or takes the total typed in, heals the character or an ally, and takes one off the quantity. During a fight, a player can only use items on their character's turn. The GM can give healing dice to items in rewards and chests too. Encounters don't change the sheets, so enter a potion there under "Potions, features and anything else".
 
 Creatures are made on the "Your creatures" page, linked from Campaigns and from GM mode. Adding one to a campaign makes a copy of its sheet, so later edits don't change creatures that are already there, and one creature can be in many campaigns. On a creature's turn, GM mode offers its attacks and spells, and they work the same way as a player's. A quick creature without a sheet has only the basics, so the GM enters the damage it does.
 

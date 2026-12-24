@@ -16,11 +16,14 @@ foreach ($events as $event) {
     }
 }
 $was = fn(string $form, string $field): string => $error && input('do') === $form ? input($field) : (string) ($last[$form][$field] ?? '');
-$options = function (array $choices, string $selected): void {
+$options = function (array $choices, string $selected, array $healing = []): void {
     foreach ($choices as $value => $label) {
-        echo '<option value="', e($value), '"', (string) $value === $selected ? ' selected' : '', '>', e($label), '</option>';
+        echo '<option value="', e($value), '"', (string) $value === $selected ? ' selected' : '', in_array($value, $healing, true) ? ' data-heals' : '', '>', e($label), '</option>';
     }
 };
+// A healing spell starts with healing. healing.js does the same when another spell is chosen.
+$healingSpells = array_keys(array_filter($otherSpells, fn($spell) => !empty($spell['heals'])));
+$healsFirst = in_array(array_key_first($otherSpells), $healingSpells, true);
 $attackLabels = fn(array $attacks): array => array_map(
     fn($attack) => $attack['name'] . ' (' . rtrim(implode(', ', attack_line($attack, $stats)), ', ') . ')',
     $attacks
@@ -62,9 +65,9 @@ $slotChoices = ['' => 'If needed'] + array_combine(array_keys($slotsLeft), array
   <h3>Cast another spell</h3>
   <?php $actionForm('spell', 'fight-form') ?>
     <label class="wide">Spell
-      <select name="spell"><?php $options(array_map(fn($spell) => $spell['name'] . ' (' . ($spell['level'] ? "level {$spell['level']}" : 'cantrip') . ($spell['damage'] !== '' ? ", {$spell['damage']}" : '') . ')', $otherSpells), $was('spell', 'spell')) ?></select>
+      <select name="spell"><?php $options(array_map('spell_line', $otherSpells), $was('spell', 'spell'), $healingSpells) ?></select>
     </label>
-    <label class="wide">Effect<select name="effect"><?php $options(SPELL_EFFECTS, $was('spell', 'effect')) ?></select></label>
+    <label class="wide">Effect<select name="effect"><?php $options(SPELL_EFFECTS, $was('spell', 'effect') ?: ($healsFirst ? 'heal' : '')) ?></select></label>
     <label>Saving throw<select name="save"><?php $options(ABILITIES, $was('spell', 'save') ?: 'dex') ?></select></label>
     <label>Save dice<select name="mode"><?php $options(ROLL_MODES, $was('spell', 'mode')) ?></select></label>
     <?php if ($mine === null): ?>

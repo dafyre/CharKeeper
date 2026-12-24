@@ -427,7 +427,7 @@ function require_turn(array $campaign, array $post): void
 }
 
 /**
- * Attack or cast a spell with the character whose turn it is. The rules are the same as in
+ * Attack, cast a spell or use a healing item with the character whose turn it is. The rules are the same as in
  * encounters.php, with the character as side 0 and the target as side 1.
  */
 function act_in_fight(array $campaign, array $post): string
@@ -443,7 +443,7 @@ function act_in_fight(array $campaign, array $post): string
     }
     [$kind, $which] = explode(':', input('what', $post), 2) + [1 => ''];
     $effect = input('effect', $post);
-    if ($target['key'] === $actor['key'] && !($kind === 'spell' && in_array($effect, ['heal', 'none'], true))) {
+    if ($target['key'] === $actor['key'] && $kind !== 'item' && !($kind === 'spell' && in_array($effect, ['heal', 'none'], true))) {
         throw new InvalidArgumentException('Choose someone else to attack.');
     }
 
@@ -452,6 +452,9 @@ function act_in_fight(array $campaign, array $post): string
     $now = $actor['is_character'] ? query('SELECT current_hp FROM characters WHERE id = ? FOR UPDATE', [$actor['id']])->fetch() : $actor;
     if (!$now || $now['current_hp'] === 0) {
         throw new InvalidArgumentException("{$actor['name']} is down and can’t act.");
+    }
+    if ($kind === 'item') {
+        return use_item_in_fight($campaign, $actor, $target, (int) $which, $post);
     }
     $c = fighter_sheet($actor);
     $slots = $c['slots'];
@@ -490,7 +493,7 @@ function act_in_fight(array $campaign, array $post): string
         ] + $form);
         $event['by_hand'] = by_hand($post, ['amount' => 'amount']);
     } else {
-        throw new InvalidArgumentException('Choose an attack or a spell.');
+        throw new InvalidArgumentException('Choose an attack, a spell or an item.');
     }
 
     if ($event['slot'] !== null) {
@@ -504,6 +507,20 @@ function act_in_fight(array $campaign, array $post): string
     $after = $event['amount'] === null ? null : apply_hit_points($target, $event['effect'], $event['amount']);
     $message = act_message($event, $c['name'], $target['name'], $after);
     add_campaign_log($campaign['id'], $campaign['user_id'], $message, $target['hidden'] || $actor['hidden']);
+    return $message;
+}
+
+/** Heal someone in the fight with an item. act_in_fight() has checked the turn and locked the character. */
+function use_item_in_fight(array $campaign, array $actor, array $target, int $itemId, array $post): string
+{
+    if (!$actor['is_character']) {
+        throw new InvalidArgumentException('Creatures don’t carry items. Use Heal instead.');
+    }
+    $typed = read_dice($post, 'amount', 'what your dice show');
+    [$name, $amount] = use_up_item($actor['id'], $itemId, $typed);
+    apply_hit_points($target, 'heal', $amount);
+    $message = item_message($actor['name'], $target['name'], $name, $amount, $typed);
+    add_campaign_log($campaign['id'], $campaign['user_id'], $message, $target['hidden']);
     return $message;
 }
 
@@ -630,6 +647,7 @@ function read_reward_items(array $post): array
         $items[] = [
             'name'     => $name,
             'quantity' => input('quantity', $row) === '' ? 1 : play_number($row, 'quantity', "the quantity of “{$name}”", 1, 65535),
+            'healing'  => read_dice($row, 'healing', "the healing for “{$name}”"),
             'notes'    => campaign_text($row, 'notes', "The note for “{$name}”", 255),
             'for'      => input('for', $row),
         ];
@@ -641,13 +659,13 @@ function read_reward_items(array $post): array
 function reward_items(array $survivors, array $post): array
 {
     $given = [];
-    foreach (read_reward_items($post) as ['name' => $name, 'quantity' => $quantity, 'notes' => $notes, 'for' => $for]) {
+    foreach (read_reward_items($post) as ['name' => $name, 'quantity' => $quantity, 'healing' => $healing, 'notes' => $notes, 'for' => $for]) {
         $receivers = $for === 'all' ? $survivors : array_intersect_key($survivors, [$for => true]);
         if (!$receivers) {
             throw new InvalidArgumentException("Choose a ticked survivor to get “{$name}”.");
         }
         foreach ($receivers as $key => $f) {
-            give_item($f, $name, $quantity, $notes);
+            give_item($f, $name, $quantity, $healing, $notes);
             $given[$key][] = $name . ($quantity > 1 ? " ×$quantity" : '');
         }
     }
@@ -655,21 +673,23 @@ function reward_items(array $survivors, array $post): array
 }
 
 /** Add an item to a character, on top of any they have of the same kind. */
-function give_item(array $f, string $name, int $quantity, string $notes): void
+function give_item(array $f, string $name, int $quantity, string $healing, string $notes): void
 {
     // Locked, because the player may be saving the same sheet.
     query('SELECT id FROM characters WHERE id = ? FOR UPDATE', [$f['id']])->fetch();
-    $items = query('SELECT id, name, quantity, notes FROM items WHERE character_id = ? ORDER BY id FOR UPDATE', [$f['id']])->fetchAll();
+    $items = query('SELECT id, name, quantity, healing, notes FROM items WHERE character_id = ? ORDER BY id FOR UPDATE', [$f['id']])->fetchAll();
     foreach ($items as $item) {
-        if (mb_strtolower($item['name']) === mb_strtolower($name) && $item['notes'] === $notes && $item['quantity'] + $quantity <= 65535) {
-            query('UPDATE items SET quantity = quantity + ? WHERE id = ?', [$quantity, $item['id']]);
+        // The same thing can have its healing dice filled in on only one side.
+        $sameHealing = $item['healing'] === $healing || $item['healing'] === '' || $healing === '';
+        if (mb_strtolower($item['name']) === mb_strtolower($name) && $item['notes'] === $notes && $sameHealing && $item['quantity'] + $quantity <= 65535) {
+            query('UPDATE items SET quantity = quantity + ?, healing = ? WHERE id = ?', [$quantity, $item['healing'] ?: $healing, $item['id']]);
             return;
         }
     }
     if (count($items) >= MAX_ROWS) {
         throw new InvalidArgumentException("{$f['name']} can’t carry any more kinds of items.");
     }
-    query('INSERT INTO items (character_id, name, quantity, notes) VALUES (?, ?, ?, ?)', [$f['id'], $name, $quantity, $notes]);
+    query('INSERT INTO items (character_id, name, quantity, healing, notes) VALUES (?, ?, ?, ?, ?)', [$f['id'], $name, $quantity, $healing, $notes]);
 }
 
 function join_names(array $names): string

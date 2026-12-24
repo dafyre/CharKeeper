@@ -76,8 +76,8 @@ function find_character(int $userId, int $id): ?array
     $c['saves'] = query('SELECT ability FROM character_saves WHERE character_id = ?', [$id])->fetchAll(PDO::FETCH_COLUMN);
     $c['skills'] = query('SELECT skill, rank_value FROM character_skills WHERE character_id = ?', [$id])->fetchAll(PDO::FETCH_KEY_PAIR);
     $c['attacks'] = query('SELECT id, name, ability, proficient, bonus, damage, notes FROM attacks WHERE character_id = ? ORDER BY id', [$id])->fetchAll();
-    $c['items'] = query('SELECT name, quantity, notes FROM items WHERE character_id = ? ORDER BY id', [$id])->fetchAll();
-    $c['spells'] = query('SELECT id, name, level, prepared, attack_roll, damage, notes FROM spells WHERE character_id = ? ORDER BY level, name', [$id])->fetchAll();
+    $c['items'] = query('SELECT id, name, quantity, healing, notes FROM items WHERE character_id = ? ORDER BY id', [$id])->fetchAll();
+    $c['spells'] = query('SELECT id, name, level, prepared, attack_roll, heals, damage, notes FROM spells WHERE character_id = ? ORDER BY level, name', [$id])->fetchAll();
     $c['slots'] = [];
     foreach (query('SELECT level, total, used FROM spell_slots WHERE character_id = ? ORDER BY level', [$id]) as $slot) {
         $c['slots'][(int) $slot['level']] = ['total' => (int) $slot['total'], 'used' => (int) $slot['used']];
@@ -176,9 +176,14 @@ function read_character_form(array $post, bool $isCreature = false): array
     }
     foreach (read_rows($post, 'items', 'items', $errors) as $row) {
         $name = read_text(input('name', $row), 'Item name', 80, $errors);
+        $healing = read_text(input('healing', $row), "Healing for “{$name}”", 30, $errors);
+        if ($healing !== '' && parse_dice($healing) === null) {
+            $errors[] = "Enter the healing for “{$name}” as a number or dice, such as 7 or 2d4+2.";
+        }
         $c['items'][] = [
             'name'     => $name,
             'quantity' => read_number(input('quantity', $row), "The quantity of “{$name}”", 0, 65535, 1, $errors),
+            'healing'  => $healing,
             'notes'    => read_text(input('notes', $row), "The note for “{$name}”", 255, $errors),
         ];
     }
@@ -188,8 +193,9 @@ function read_character_form(array $post, bool $isCreature = false): array
             'name'     => $name,
             'level'    => read_number(input('level', $row), "The level of “{$name}”", 0, 9, 0, $errors),
             'prepared' => isset($row['prepared']) ? 1 : 0,
-            'attack_roll' => isset($row['attack_roll']) ? 1 : 0,
-            'damage'   => read_text(input('damage', $row), "Damage for “{$name}”", 30, $errors),
+            'attack_roll' => isset($row['attack_roll']) && !isset($row['heals']) ? 1 : 0,
+            'heals'    => isset($row['heals']) ? 1 : 0,
+            'damage'   => read_text(input('damage', $row), "Damage or healing for “{$name}”", 30, $errors),
             'notes'    => read_text(input('notes', $row), "The note for “{$name}”", 255, $errors),
         ];
     }
@@ -206,7 +212,8 @@ function read_character_form(array $post, bool $isCreature = false): array
 /** Changes whenever a character's experience or items do. A GM can add to both while the player has the edit form open. */
 function rewards_hash(array $c): string
 {
-    return md5(to_json([(int) $c['xp'], $c['items']]));
+    // Without the ids, which change each time the sheet is saved.
+    return md5(to_json([(int) $c['xp'], array_map(fn($item) => array_diff_key($item, ['id' => 0]), $c['items'])]));
 }
 
 /** Create a character, or update one when $id is given. Returns its id, or null if it isn't this user's. */
@@ -261,12 +268,12 @@ function save_character(int $userId, ?int $id, array $c): ?int
             );
         }
         foreach ($c['items'] as $item) {
-            query('INSERT INTO items (character_id, name, quantity, notes) VALUES (?, ?, ?, ?)', [$id, $item['name'], $item['quantity'], $item['notes']]);
+            query('INSERT INTO items (character_id, name, quantity, healing, notes) VALUES (?, ?, ?, ?, ?)', [$id, $item['name'], $item['quantity'], $item['healing'], $item['notes']]);
         }
         foreach ($c['spells'] as $s) {
             query(
-                'INSERT INTO spells (character_id, name, level, prepared, attack_roll, damage, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                [$id, $s['name'], $s['level'], $s['prepared'], $s['attack_roll'], $s['damage'], $s['notes']]
+                'INSERT INTO spells (character_id, name, level, prepared, attack_roll, heals, damage, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                [$id, $s['name'], $s['level'], $s['prepared'], $s['attack_roll'], $s['heals'], $s['damage'], $s['notes']]
             );
         }
         foreach ($c['slots'] as $level => $slot) {
@@ -294,6 +301,9 @@ function delete_character(int $userId, int $id): bool
  */
 function play_action(int $userId, int $id, array $post): ?string
 {
+    if (str_starts_with(input('do', $post), 'use:')) { // may heal someone else in the campaign too
+        return use_item($userId, $id, (int) substr(input('do', $post), 4), $post);
+    }
     $forLog = null; // a roll the rest of the campaign should see
     $message = transaction(function () use ($userId, $id, $post, &$forLog): ?string {
         query('SELECT id FROM characters WHERE id = ? AND user_id = ? FOR UPDATE', [$id, $userId]);

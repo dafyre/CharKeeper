@@ -25,7 +25,7 @@ ob_start();
 require "$views/campaign.php";
 $live = live_region(ob_get_clean(), ($myTurn ? 'Your turn: ' : '') . $campaign['name']);
 
-page_top($campaign['name'], $user, ['times.js', 'live.js', 'map.js']);
+page_top($campaign['name'], $user, ['times.js', 'live.js', 'healing.js', 'map.js']);
 ?>
 <p id="live-status" class="play-status" role="status"></p>
 <?= $live ?>

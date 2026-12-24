@@ -10,6 +10,7 @@ $objectFields = function (?array $o, string $key): void {
       <div class="reward">
         <label>Item<input name="items[<?= $i ?>][name]" maxlength="80" value="<?= e($item['name']) ?>"></label>
         <label>Quantity<input type="number" name="items[<?= $i ?>][quantity]" min="1" max="65535" value="<?= e($item['quantity']) ?>"></label>
+        <label>Healing dice<input name="items[<?= $i ?>][healing]" maxlength="30" placeholder="If it heals" value="<?= e($item['healing'] ?? '') ?>"></label>
         <label>Item notes<input name="items[<?= $i ?>][notes]" maxlength="255" value="<?= e($item['notes']) ?>"></label>
       </div>
     <?php };

@@ -34,10 +34,11 @@ $spellRow = function (string|int $i, array $row): void { ?>
   <li class="row spell-row">
     <label class="wide">Name<input name="spells[<?= $i ?>][name]" value="<?= e($row['name']) ?>" maxlength="80"></label>
     <label>Level<select name="spells[<?= $i ?>][level]"><?php for ($l = 0; $l <= 9; $l++): ?><option value="<?= $l ?>"<?= $l === (int) $row['level'] ? ' selected' : '' ?>><?= $l ?: 'Cantrip' ?></option><?php endfor ?></select></label>
-    <label>Damage dice<input name="spells[<?= $i ?>][damage]" value="<?= e($row['damage']) ?>" maxlength="30" placeholder="1d10"></label>
+    <label>Damage or healing dice<input name="spells[<?= $i ?>][damage]" value="<?= e($row['damage']) ?>" maxlength="30" placeholder="1d10"></label>
     <label class="wide">Notes<input name="spells[<?= $i ?>][notes]" value="<?= e($row['notes']) ?>" maxlength="255"></label>
     <label class="check"><input type="checkbox" name="spells[<?= $i ?>][prepared]" value="1" <?= $row['prepared'] ? 'checked' : '' ?>>Prepared</label>
     <label class="check"><input type="checkbox" name="spells[<?= $i ?>][attack_roll]" value="1" <?= $row['attack_roll'] ? 'checked' : '' ?>>Attack roll</label>
+    <label class="check"><input type="checkbox" name="spells[<?= $i ?>][heals]" value="1" <?= $row['heals'] ? 'checked' : '' ?>>Heals</label>
     <button type="button" class="quiet remove">Remove</button>
   </li>
 <?php };
@@ -45,6 +46,7 @@ $itemRow = function (string|int $i, array $row): void { ?>
   <li class="row item-row">
     <label class="wide">Name<input name="items[<?= $i ?>][name]" value="<?= e($row['name']) ?>" maxlength="80"></label>
     <label>Quantity<input type="number" name="items[<?= $i ?>][quantity]" value="<?= e($row['quantity']) ?>" min="0" max="65535" required></label>
+    <label>Healing dice<input name="items[<?= $i ?>][healing]" value="<?= e($row['healing']) ?>" maxlength="30" placeholder="If it heals"></label>
     <label class="wide">Notes<input name="items[<?= $i ?>][notes]" value="<?= e($row['notes']) ?>" maxlength="255"></label>
     <button type="button" class="quiet remove">Remove</button>
   </li>
@@ -201,13 +203,14 @@ $repeater = function (string $key, string $singular, callable $drawRow, array $b
     <?php endfor ?>
       <button type="button" id="fill-slots"<?= $c['is_creature'] ? ' hidden' : '' ?>>Fill for class and level</button>
     </div>
-    <p class="muted">Spells with “Attack roll” ticked are listed with your attacks. Untick it for spells like Shield or Fireball.</p>
-    <?php $repeater('spells', 'spell', $spellRow, ['name' => '', 'level' => 0, 'prepared' => 0, 'attack_roll' => 1, 'damage' => '', 'notes' => '']) ?>
+    <p class="muted">Spells with “Attack roll” ticked are listed with your attacks. Untick it for spells like Shield or Fireball. Tick “Heals” for spells like Cure Wounds, and include your modifier in the dice, such as 2d8+3.</p>
+    <?php $repeater('spells', 'spell', $spellRow, ['name' => '', 'level' => 0, 'prepared' => 0, 'attack_roll' => 1, 'heals' => 0, 'damage' => '', 'notes' => '']) ?>
   </fieldset>
 
   <fieldset class="panel">
     <legend>Inventory</legend>
-    <?php $repeater('items', 'item', $itemRow, ['name' => '', 'quantity' => 1, 'notes' => '']) ?>
+    <p class="muted">For a potion or anything else that heals, fill in its healing dice, such as 2d4+2. <?= $c['is_creature'] ? 'It’s only a reminder, because creatures don’t bring items into campaigns.' : 'It then gets a button that heals someone and uses one up.' ?></p>
+    <?php $repeater('items', 'item', $itemRow, ['name' => '', 'quantity' => 1, 'healing' => '', 'notes' => '']) ?>
   </fieldset>
 
   <fieldset class="panel">

@@ -306,8 +306,10 @@ main:has(.map-panel) > #live-status:not(:empty) { position: fixed; top: auto; bo
 .act-form { margin-top: 1rem; }
 .act-form details, .act-hint { grid-column: 1 / -1; margin: 0; }
 .act-form details > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: .75rem; }
-/* Spells without an attack roll need a save or an effect. The rest need a d20. */
-.act-form:not(:has(option[value^="spell:"]:checked)) .for-spell, .act-form:has(option[value^="spell:"]:checked) .for-attack { display: none; }
+/* Spells without an attack roll need a save or an effect. Items only heal. The rest need a d20. */
+.act-form:not(:has(option[value^="spell:"]:checked)) .for-spell, .act-form:not(:has(option[value^="item:"]:checked)) .for-item { display: none; }
+.act-form:has(option:is([value^="spell:"], [value^="item:"]):checked) .for-attack, .act-form:has(option[value^="item:"]:checked) .not-item { display: none; }
+.act-form:not(:has(option:is([value^="spell:"], [value^="item:"]):checked)) .not-attack { display: none; }
 .act-form:has([name="effect"] :is([value="heal"], [value="damage"], [value="none"]):checked) .for-save { display: none; }
 .map-tray { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .75rem 0 0; }
 
@@ -359,6 +361,8 @@ th:nth-child(2) { width: 4.5rem; }
 .lines li { padding: .5rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .lines li:last-child { border-bottom: 0; padding-bottom: 0; }
 .tag { font-size: .8125rem; padding: .0625rem .375rem; border-radius: 4px; background: var(--sunk); white-space: nowrap; }
+.use-item { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin-top: .375rem; }
+.use-item label { flex: 1 1 8rem; max-width: 14rem; }
 .coins { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr)); gap: .5rem; align-items: end; margin-bottom: .5rem; }
 .coins button { grid-column: 1 / -1; justify-self: start; }
 .prose { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 65ch; margin: 0; }
@@ -405,7 +409,7 @@ th:nth-child(2) { width: 4.5rem; }
   .attack-row .wide:first-child { grid-column: auto; }
   .attack-row .wide:not(:first-child) { grid-column: span 2; }
   .spell-row { grid-template-columns: 2fr 1fr 1fr 2.5fr; }
-  .item-row { grid-template-columns: 2fr 1fr 3fr auto; }
+  .item-row { grid-template-columns: 2fr 1fr 1fr 2.5fr auto; }
   .spell-row .wide, .item-row .wide, .item-row .remove { grid-column: auto; }
   .spell-row .remove { grid-column: 4; }
 }

@@ -11,6 +11,7 @@ $itemRow = function (int $i) use ($survivors): void { ?>
         <?php foreach ($survivors as $key => $f): ?><option value="<?= $key ?>"><?= e($f['name']) ?></option><?php endforeach ?>
         <?php if (count($survivors) > 1): ?><option value="all">Everyone, this many each</option><?php endif ?>
       </select></label>
+      <label>Healing dice<input name="items[<?= $i ?>][healing]" maxlength="30" placeholder="If it heals"></label>
       <label class="wide">Notes<input name="items[<?= $i ?>][notes]" maxlength="255"></label>
     </fieldset>
 <?php };

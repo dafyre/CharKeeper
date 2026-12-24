@@ -54,6 +54,12 @@ document.getElementById('fill-slots').addEventListener('click', () => {
   changed = true;
 });
 
+// A healing spell has no attack roll, so ticking either one unticks the other.
+form.addEventListener('change', (event) => {
+  const [, row, box] = event.target.name.match(/^(spells\[\d+\])\[(attack_roll|heals)\]$/) || [];
+  if (row && event.target.checked) field(`${row}[${box === 'heals' ? 'attack_roll' : 'heals'}]`).checked = false;
+});
+
 form.addEventListener('click', (event) => {
   const key = event.target.dataset.add;
   if (key) {

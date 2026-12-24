@@ -169,6 +169,14 @@ function own_attacks(array $c): array
     return $attacks;
 }
 
+/** A spell without an attack roll, such as "Cure Wounds (level 1, heals 2d8+3)". */
+function spell_line(array $spell): string
+{
+    $heals = !empty($spell['heals']); // sheets copied into older encounters don't say
+    $does = $heals ? rtrim("heals {$spell['damage']}") : $spell['damage'];
+    return $spell['name'] . ' (' . ($spell['level'] ? "level {$spell['level']}" : 'cantrip') . ($does === '' ? '' : ", $does") . ')';
+}
+
 /** Attacks anyone can make, for when the weapon isn't saved on the sheet. All count as proficient. */
 function general_attacks(array $c): array
 {

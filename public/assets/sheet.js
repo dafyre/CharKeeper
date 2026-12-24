@@ -35,14 +35,16 @@ async function send(data) {
     showStatus(reply.error, true);
     return;
   }
-  if (data.get('do') !== 'coins' && typingCoins()) reply.html.coins = undefined;
+  if (data.get('do') !== 'coins' && typingIn('coins')) reply.html.coins = undefined;
+  if (!data.get('do').startsWith('use:') && typingIn('items')) reply.html.items = undefined;
   redraw(reply.html, data.has('amount'));
   if (data.get('do') === 'roll') resetRollForm();
   showStatus(reply.message, false);
 }
 
-// Coins that were changed on the page but not saved yet must survive a redraw.
-const typingCoins = () => [...document.querySelectorAll('#coins input[type=number]')].some((el) => el.value !== el.defaultValue);
+// Coins and choices for items that were changed on the page but not sent yet must survive a redraw.
+const typingIn = (part) => [...document.querySelectorAll(`#${part} input:not([type=hidden]), #${part} select`)]
+  .some((el) => (el.tagName === 'SELECT' ? el.selectedIndex > 0 : el.value !== el.defaultValue));
 
 function redraw(parts, clearAmount) {
   const amount = document.getElementById('hp-amount').value;
@@ -58,15 +60,20 @@ function redraw(parts, clearAmount) {
 
 // Redrawing replaces the button you just pressed, so put keyboard focus back.
 function describeFocus() {
-  const part = document.activeElement.closest('#vitals, #slots, #rolls, #coins');
+  const part = document.activeElement.closest('#vitals, #slots, #rolls, #coins, #items');
   if (!part) return null;
   const controls = [...part.querySelectorAll('button, input:not([type=hidden])')];
-  const { name, value } = document.activeElement;
-  return { part: part.id, index: controls.indexOf(document.activeElement), name, value };
+  const { id, name, value } = document.activeElement;
+  return { part: part.id, id, index: controls.indexOf(document.activeElement), name, value };
 }
 
 function restoreFocus(focus) {
   if (!focus) return;
+  if (focus.id) { // the same item, even if the ones around it changed
+    const same = document.getElementById(focus.id);
+    if (same) same.focus({ preventScroll: true });
+    return;
+  }
   const part = document.getElementById(focus.part);
   const controls = [...part.querySelectorAll('button, input:not([type=hidden])')];
   // Pips and recorded rolls repeat the same buttons, so go by position there.
@@ -105,7 +112,7 @@ function showStatus(message, isError) {
   statusLine.classList.toggle('is-error', isError);
 }
 
-// A GM can change the hit points and coins of a character in a campaign, so keep those up to date.
+// A GM can change the hit points, coins and items of a character in a campaign, so keep those up to date.
 const shared = document.getElementById('vitals').dataset.shared;
 const lastSeen = {};
 
@@ -116,7 +123,7 @@ async function checkSheet() {
     if (!response.ok) return;
     const changed = {};
     for (const [part, html] of Object.entries((await response.json()).html)) {
-      if (part === 'coins' && typingCoins()) continue;
+      if ((part === 'coins' || part === 'items') && typingIn(part)) continue;
       if (lastSeen[part] !== html) changed[part] = html;
       lastSeen[part] = html;
     }

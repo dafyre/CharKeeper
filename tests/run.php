@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/src/rules.php';
 require dirname(__DIR__) . '/src/encounters.php';
+require dirname(__DIR__) . '/src/items.php';
 require dirname(__DIR__) . '/src/portraits.php';
 require dirname(__DIR__) . '/src/campaigns.php';
 require dirname(__DIR__) . '/src/fog.php';
@@ -55,6 +56,11 @@ $spells = [
 $own = own_attacks(['attacks' => [['id' => 3, 'name' => 'Dagger']], 'spells' => $spells] + $rogue);
 check('attack spells join weapons', array_keys($own), [3, 'spell-7']);
 check('spell damage has no modifier', attack_line($own['spell-7'], $stats), ['+4', '2d10']);
+check('spell without healing', spell_line($spells[0]), 'Fire Bolt (cantrip, 2d10)');
+check('healing spell', spell_line(['name' => 'Cure Wounds', 'level' => 1, 'heals' => 1, 'damage' => '2d8+3']), 'Cure Wounds (level 1, heals 2d8+3)');
+check('healing spell without dice', spell_line(['name' => 'Heal', 'level' => 6, 'heals' => 1, 'damage' => '']), 'Heal (level 6, heals)');
+check('item used on an ally', item_message('Ann', 'Bob', 'Potion', 7, '7'), 'Ann uses Potion on Bob: heals 7. Typed in: amount 7.');
+check('item used on oneself', item_message('Ann', 'Ann', 'Potion', 0, ''), 'Ann uses Potion: heals 0.');
 check('unskilled attack', attack_line(['ability' => 'str', 'proficient' => 0, 'bonus' => 0, 'damage' => '1d4'], $stats), ['−1', '1d4−1']);
 
 $c = ['current_hp' => 10, 'max_hp' => 20, 'temp_hp' => 4, 'hit_dice_used' => 3, 'death_successes' => 1, 'death_failures' => 2];

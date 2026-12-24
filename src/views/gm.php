@@ -59,7 +59,7 @@ $groups = [
   <?php require __DIR__ . '/campaign_act.php' ?>
   <?php else: ?>
   <details data-key="act-for">
-    <summary>Attack or cast a spell for <?= e($current['name']) ?></summary>
+    <summary>Attack, cast a spell or use an item for <?= e($current['name']) ?></summary>
     <?php require __DIR__ . '/campaign_act.php' ?>
   </details>
   <?php endif ?>
