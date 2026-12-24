@@ -203,6 +203,12 @@ function read_character_form(array $post, bool $isCreature = false): array
     return [$c, $errors];
 }
 
+/** Changes whenever a character's experience or items do. A GM can add to both while the player has the edit form open. */
+function rewards_hash(array $c): string
+{
+    return md5(to_json([(int) $c['xp'], $c['items']]));
+}
+
 /** Create a character, or update one when $id is given. Returns its id, or null if it isn't this user's. */
 function save_character(int $userId, ?int $id, array $c): ?int
 {

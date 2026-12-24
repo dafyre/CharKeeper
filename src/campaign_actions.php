@@ -54,7 +54,7 @@ function campaign_action(int $userId, int $id, array $post, array $files = []): 
             'start_fight'     => start_fight($campaign, $post),
             'act'             => act_in_fight($campaign, $post),
             'next', 'back'    => move_turn($campaign, $action, $post),
-            'end_fight'       => end_fight($campaign),
+            'end_fight'       => finish_fight($campaign, $post),
             'initiative'      => set_initiative($campaign, $post),
             'sit_out'         => sit_out($campaign, $post),
             'damage', 'heal', 'temp' => change_hit_points($campaign, $action, $post),
@@ -539,6 +539,90 @@ function move_turn(array $campaign, string $action, array $post): string
 function fallen_creatures(array $campaign): array
 {
     return array_keys(array_filter($campaign['fighters'], fn($f) => !$f['is_character'] && $f['current_hp'] === 0));
+}
+
+/** End the fight, and give the characters who survived it their rewards. */
+function finish_fight(array $campaign, array $post): string
+{
+    if ($campaign['round'] === 0) { // another GM just did, so don't reward anyone twice
+        throw new InvalidArgumentException('The fight is already over.');
+    }
+    $ticked = is_array($post['survivor'] ?? null) ? $post['survivor'] : [];
+    $survivors = array_intersect_key(fight_survivors($campaign['fighters']), $ticked);
+    $rewards = [...reward_experience($survivors, $post), ...reward_items($survivors, $post)];
+    $message = end_fight($campaign);
+    foreach ($rewards as $reward) {
+        add_campaign_log($campaign['id'], null, $reward);
+    }
+    return implode(' ', [$message, ...$rewards]);
+}
+
+/** Give out experience. Returns what to say about it. */
+function reward_experience(array $survivors, array $post): array
+{
+    $xp = input('xp', $post) === '' ? 0 : play_number($post, 'xp', 'the experience', 0, NUMBER_FIELDS['xp'][2]);
+    if ($xp === 0) {
+        return [];
+    }
+    if (!$survivors) {
+        throw new InvalidArgumentException('Tick who gets the experience.');
+    }
+    $share = input('xp_for', $post) === 'each' ? $xp : intdiv($xp, count($survivors));
+    if ($share === 0) {
+        throw new InvalidArgumentException('That isn’t enough experience to split between everyone.');
+    }
+    foreach ($survivors as $f) {
+        query('UPDATE characters SET xp = LEAST(xp + ?, ?) WHERE id = ?', [$share, NUMBER_FIELDS['xp'][2], $f['id']]);
+    }
+    return [join_names(array_column($survivors, 'name')) . (count($survivors) > 1 ? ' each gain ' : ' gains ') . number_format($share) . ' XP.'];
+}
+
+/** Give out items, each to one survivor or to all of them. Returns what to say about it. */
+function reward_items(array $survivors, array $post): array
+{
+    $given = [];
+    foreach (is_array($post['items'] ?? null) ? array_slice($post['items'], 0, REWARD_ITEMS) : [] as $row) {
+        if (!is_array($row) || (input('name', $row) === '' && input('notes', $row) === '')) {
+            continue;
+        }
+        $name = campaign_text($row, 'name', 'The item’s name', 80, true);
+        $notes = campaign_text($row, 'notes', "The note for “{$name}”", 255);
+        $quantity = input('quantity', $row) === '' ? 1 : play_number($row, 'quantity', "the quantity of “{$name}”", 1, 65535);
+        $for = input('for', $row);
+        $receivers = $for === 'all' ? $survivors : array_intersect_key($survivors, [$for => true]);
+        if (!$receivers) {
+            throw new InvalidArgumentException("Choose a ticked survivor to get “{$name}”.");
+        }
+        foreach ($receivers as $key => $f) {
+            give_item($f, $name, $quantity, $notes);
+            $given[$key][] = $name . ($quantity > 1 ? " ×$quantity" : '');
+        }
+    }
+    return array_map(fn($key) => "{$survivors[$key]['name']} receives " . join_names($given[$key]) . '.', array_keys($given));
+}
+
+/** Add an item to a character, on top of any they have of the same kind. */
+function give_item(array $f, string $name, int $quantity, string $notes): void
+{
+    // Locked, because the player may be saving the same sheet.
+    query('SELECT id FROM characters WHERE id = ? FOR UPDATE', [$f['id']])->fetch();
+    $items = query('SELECT id, name, quantity, notes FROM items WHERE character_id = ? ORDER BY id FOR UPDATE', [$f['id']])->fetchAll();
+    foreach ($items as $item) {
+        if (mb_strtolower($item['name']) === mb_strtolower($name) && $item['notes'] === $notes && $item['quantity'] + $quantity <= 65535) {
+            query('UPDATE items SET quantity = quantity + ? WHERE id = ?', [$quantity, $item['id']]);
+            return;
+        }
+    }
+    if (count($items) >= MAX_ROWS) {
+        throw new InvalidArgumentException("{$f['name']} can’t carry any more kinds of items.");
+    }
+    query('INSERT INTO items (character_id, name, quantity, notes) VALUES (?, ?, ?, ?)', [$f['id'], $name, $quantity, $notes]);
+}
+
+function join_names(array $names): string
+{
+    $last = array_pop($names);
+    return $names ? implode(', ', $names) . " and $last" : (string) $last;
 }
 
 function end_fight(array $campaign): string

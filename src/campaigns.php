@@ -10,6 +10,7 @@ declare(strict_types=1);
 //   GMs       players with a character marked as GM: they also manage players
 
 const CAMPAIGN_LOG_SHOWN = 100;
+const REWARD_ITEMS = 8; // different items a GM can hand out at the end of a fight
 const MAX_CREATURES = 60;            // in one campaign
 const MAX_PARTY_EACH = 10;           // characters one player can have in a campaign
 const MAP_UNITS = 10000;             // positions on a map go from 0 to this, across and down
@@ -136,6 +137,12 @@ function fighter_sheet(array $fighter): ?array
 function can_act(array $fighter): bool
 {
     return $fighter['is_character'] || $fighter['sheet'] !== null;
+}
+
+/** The characters in the fight who lived. At 0 hit points they still count, unless they failed three death saves. */
+function fight_survivors(array $fighters): array
+{
+    return array_filter($fighters, fn($f) => $f['is_character'] && $f['initiative'] !== null && $f['death_failures'] < 3);
 }
 
 /** The keys of everyone in the fight, first to act first. Ties go to the higher bonus. */

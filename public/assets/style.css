@@ -232,6 +232,14 @@ summary { min-height: 2.75rem; line-height: 2.75rem; color: var(--accent); font-
 .turn-bar:has(details[open]) { position: static; }
 .turn-bar h2 { margin: 0; overflow-wrap: anywhere; }
 .turn-bar details { flex: 1; }
+.turn-bar .end-fight { flex-basis: 100%; }
+.end-fight fieldset { border: 0; margin: 0 0 1rem; padding: 0; }
+.survivors legend { padding: 0; margin-bottom: .25rem; }
+.survivors { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+.end-fight .inline-form { margin-bottom: 1rem; }
+.end-fight .inline-form input { width: 9rem; }
+.reward { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .75rem; }
+.end-fight details { margin-bottom: 1rem; }
 .starters { margin-bottom: 1rem; }
 .starters li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .25rem 0; }
 .starters li > input { width: 6rem; }

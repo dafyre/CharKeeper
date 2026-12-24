@@ -73,7 +73,7 @@ Whoever starts a campaign picks one of their characters to be its GM, and a camp
 | See the scene, party, map and table log, send messages, roll dice | Yes | Yes | Yes |
 | Attack and cast spells in a fight | On their turn | For whoever's turn it is | For whoever's turn it is |
 | Move icons on the map | Their own, on their turn | Any | Any |
-| Upload or remove the map, run fights, change hit points, add creatures, write the scene and GM notes | | Yes | Yes |
+| Upload or remove the map, run fights, give rewards, change hit points, add creatures, write the scene and GM notes | | Yes | Yes |
 | Invite and remove players, choose who has GM mode or is a GM | | | Yes |
 
 A player can put their icon on the map at any time. While a fight is on, they can then move it only on their own turn. Without a fight there are no turns, so they can move it freely. CharKeeper doesn't measure distances.
@@ -81,6 +81,8 @@ A player can put their icon on the map at any time. While a fight is on, they ca
 On their turn, a player picks a target and one of their attacks or spells. They can type in what their own dice show, and CharKeeper adds the bonuses, or let CharKeeper roll. It works out the hit against the target's armor class, or the target's saving throw, then takes the damage off and spends the spell slot. It doesn't limit how often someone acts in a turn. For a spell with several targets, cast it once for each, and choose "Already spent" as the slot after the first.
 
 Creatures are made on the "Your creatures" page, linked from Campaigns and from GM mode. Adding one to a campaign makes a copy of its sheet, so later edits don't change creatures that are already there, and one creature can be in many campaigns. On a creature's turn, GM mode offers its attacks and spells, and they work the same way as a player's. A quick creature without a sheet has only the basics, so the GM enters the damage it does.
+
+When a fight ends, the GM can give experience and items to the characters who survived it. Experience is split evenly, or everyone gets the full amount. Each item goes to one survivor or to all of them. A character at 0 hit points still counts as a survivor unless they failed three death saves, and the GM can untick anyone. Rewards go on the campaign's copy of the character and show in the table log.
 
 Creatures can be hidden, which keeps them out of everything players see.
 

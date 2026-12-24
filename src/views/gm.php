@@ -31,8 +31,8 @@ $groups = [
     <input type="hidden" name="round" value="<?= e($campaign['round']) ?>">
     <button name="do" value="next" class="primary">Next turn</button>
     <button name="do" value="back">Back</button>
-    <button name="do" value="end_fight">End fight</button>
   </form>
+  <?php require __DIR__ . '/gm_end_fight.php' ?>
 <?php else: ?>
   <details data-key="start">
     <summary>Start a fight</summary>

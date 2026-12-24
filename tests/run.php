@@ -125,6 +125,11 @@ check('free to move outside a fight', can_move(['round' => 0, 'turn' => ''] + $t
 check('not someone else’s icon', can_move(['round' => 0, 'turn' => ''] + $table, ['mine' => false] + $icon), false);
 check('GM mode moves anyone', can_move(['gm_mode' => true, 'turn' => 'm1'] + $table, ['mine' => false] + $icon), true);
 
+$lived = ['is_character' => true, 'initiative' => 10, 'death_failures' => 0, 'current_hp' => 0];
+check('who survived a fight', array_keys(fight_survivors([
+    'down' => $lived, 'dead' => ['death_failures' => 3] + $lived, 'away' => ['initiative' => null] + $lived, 'creature' => ['is_character' => false] + $lived,
+])), ['down']);
+
 $portraits = array_merge(...array_values(PORTRAITS));
 $files = array_map(fn($file) => basename($file, '.webp'), glob(dirname(__DIR__) . '/public/assets/portraits/*.webp'));
 check('every portrait image is credited', array_diff($files, array_keys($portraits)), []);

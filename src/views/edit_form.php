@@ -65,6 +65,7 @@ $repeater = function (string $key, string $singular, callable $drawRow, array $b
 
 <form method="post" enctype="multipart/form-data" id="edit-form" class="edit" data-new="<?= $id === null ? '1' : '' ?>">
   <?= csrf_field() ?>
+  <input type="hidden" name="rewards" value="<?= $rewards ?>">
 
   <fieldset class="panel">
     <legend>Basics</legend>
