@@ -1,0 +1,30 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__) . '/src/bootstrap.php';
+
+$user = require_login();
+$id = (int) input('id', $_GET);
+$c = find_character((int) $user['id'], $id);
+if ($c === null) {
+    fail(404, 'Character not found', 'It may have been deleted, or it belongs to someone else.');
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_valid_post();
+    delete_character((int) $user['id'], $id);
+    flash($c['name'] . ' was deleted.');
+    redirect('index.php');
+}
+
+page_top('Delete ' . $c['name'], $user);
+?>
+<div class="narrow panel">
+  <h1>Delete <?= e($c['name']) ?>?</h1>
+  <p>This removes the character and everything on the sheet. It can’t be undone.</p>
+  <form method="post" class="actions">
+    <?= csrf_field() ?>
+    <button class="danger">Delete character</button>
+    <a class="button" href="character.php?id=<?= e($id) ?>">Keep</a>
+  </form>
+</div>
+<?php
+page_bottom();

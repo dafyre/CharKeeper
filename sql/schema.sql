@@ -1,0 +1,130 @@
+-- CharKeeper database tables. Load this into an empty database:
+--   mysql -u charkeeper -p charkeeper < sql/schema.sql
+
+CREATE TABLE users (
+    id            INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    username      VARCHAR(32)  NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE sessions (
+    id_hash    CHAR(64)     NOT NULL PRIMARY KEY,
+    data       TEXT         NOT NULL,
+    expires_at INT UNSIGNED NOT NULL,
+    KEY (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE login_attempts (
+    id           INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    username     VARCHAR(32)  NOT NULL,
+    ip           VARCHAR(45)  NOT NULL,
+    attempted_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY (username, ip, attempted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE characters (
+    id               INT UNSIGNED      NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id          INT UNSIGNED      NOT NULL,
+    name             VARCHAR(80)       NOT NULL,
+    species          VARCHAR(60)       NOT NULL DEFAULT '',
+    class            VARCHAR(60)       NOT NULL DEFAULT '',
+    subclass         VARCHAR(60)       NOT NULL DEFAULT '',
+    background       VARCHAR(60)       NOT NULL DEFAULT '',
+    alignment        VARCHAR(30)       NOT NULL DEFAULT '',
+    level            TINYINT UNSIGNED  NOT NULL DEFAULT 1,
+    xp               INT UNSIGNED      NOT NULL DEFAULT 0,
+
+    score_str        TINYINT UNSIGNED  NOT NULL DEFAULT 10,
+    score_dex        TINYINT UNSIGNED  NOT NULL DEFAULT 10,
+    score_con        TINYINT UNSIGNED  NOT NULL DEFAULT 10,
+    score_int        TINYINT UNSIGNED  NOT NULL DEFAULT 10,
+    score_wis        TINYINT UNSIGNED  NOT NULL DEFAULT 10,
+    score_cha        TINYINT UNSIGNED  NOT NULL DEFAULT 10,
+
+    armor_class      TINYINT UNSIGNED  NOT NULL DEFAULT 10,
+    speed            SMALLINT UNSIGNED NOT NULL DEFAULT 30,
+    initiative_bonus TINYINT           NOT NULL DEFAULT 0,
+    spell_ability    CHAR(3)           NULL,
+
+    max_hp           SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+    current_hp       SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+    temp_hp          SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    hit_die          TINYINT UNSIGNED  NOT NULL DEFAULT 8,
+    hit_dice_used    TINYINT UNSIGNED  NOT NULL DEFAULT 0,
+    death_successes  TINYINT UNSIGNED  NOT NULL DEFAULT 0,
+    death_failures   TINYINT UNSIGNED  NOT NULL DEFAULT 0,
+    inspiration      TINYINT UNSIGNED  NOT NULL DEFAULT 0,
+
+    cp               INT UNSIGNED      NOT NULL DEFAULT 0,
+    sp               INT UNSIGNED      NOT NULL DEFAULT 0,
+    ep               INT UNSIGNED      NOT NULL DEFAULT 0,
+    gp               INT UNSIGNED      NOT NULL DEFAULT 0,
+    pp               INT UNSIGNED      NOT NULL DEFAULT 0,
+
+    features         TEXT              NOT NULL,
+    proficiencies    TEXT              NOT NULL,
+    notes            TEXT              NOT NULL,
+
+    created_at       TIMESTAMP         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at       TIMESTAMP         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- A row here means the character is proficient in that saving throw.
+CREATE TABLE character_saves (
+    character_id INT UNSIGNED NOT NULL,
+    ability      CHAR(3)      NOT NULL,
+    PRIMARY KEY (character_id, ability),
+    FOREIGN KEY (character_id) REFERENCES characters (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- rank_value: 1 = proficient, 2 = expertise. No row = not proficient.
+CREATE TABLE character_skills (
+    character_id INT UNSIGNED     NOT NULL,
+    skill        VARCHAR(20)      NOT NULL,
+    rank_value   TINYINT UNSIGNED NOT NULL,
+    PRIMARY KEY (character_id, skill),
+    FOREIGN KEY (character_id) REFERENCES characters (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE attacks (
+    id           INT UNSIGNED     NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    character_id INT UNSIGNED     NOT NULL,
+    name         VARCHAR(80)      NOT NULL,
+    ability      CHAR(3)          NOT NULL,
+    proficient   TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    bonus        TINYINT          NOT NULL DEFAULT 0,
+    damage       VARCHAR(30)      NOT NULL DEFAULT '',
+    notes        VARCHAR(120)     NOT NULL DEFAULT '',
+    FOREIGN KEY (character_id) REFERENCES characters (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE items (
+    id           INT UNSIGNED      NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    character_id INT UNSIGNED      NOT NULL,
+    name         VARCHAR(80)       NOT NULL,
+    quantity     SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+    notes        VARCHAR(255)      NOT NULL DEFAULT '',
+    FOREIGN KEY (character_id) REFERENCES characters (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- level 0 = cantrip
+CREATE TABLE spells (
+    id           INT UNSIGNED     NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    character_id INT UNSIGNED     NOT NULL,
+    name         VARCHAR(80)      NOT NULL,
+    level        TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    prepared     TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    notes        VARCHAR(255)     NOT NULL DEFAULT '',
+    FOREIGN KEY (character_id) REFERENCES characters (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE spell_slots (
+    character_id INT UNSIGNED     NOT NULL,
+    level        TINYINT UNSIGNED NOT NULL,
+    total        TINYINT UNSIGNED NOT NULL,
+    used         TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    PRIMARY KEY (character_id, level),
+    FOREIGN KEY (character_id) REFERENCES characters (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
