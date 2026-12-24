@@ -109,7 +109,25 @@ progress.hp::-moz-progress-bar { background: var(--blood); }
 .rest-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .dice-left { flex: 1 1 100%; }
 .play-status { min-height: 1.5rem; margin: .5rem 0; color: var(--soft); }
+.play-status:not(:empty) { position: sticky; top: 0; z-index: 1; padding: .25rem 0; background: var(--ground); }
 .play-status.is-error { color: var(--blood); font-weight: 600; }
+
+/* Recorded rolls */
+.roll-panel { margin-bottom: 1rem; }
+.roll-form { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; align-items: end; }
+.roll-form .wide { grid-column: 1 / -1; }
+.roll-log { list-style: none; margin: 1rem 0 0; padding: 0; }
+.roll-log li { padding: .5rem 0; border-top: 1px solid var(--line); }
+.roll-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .75rem; }
+.roll-label { font-weight: 600; overflow-wrap: anywhere; }
+.roll-line time { margin-left: auto; font-size: .875rem; color: var(--soft); }
+.roll-total { font-variant-numeric: tabular-nums; }
+.outcome { font-weight: 700; color: var(--accent); }
+.outcome.bad { color: var(--blood); }
+.roll-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .25rem; }
+.roll-actions input[type="number"] { width: 7rem; }
+.roll-actions .remove { margin-left: auto; }
+.pager { display: flex; gap: .5rem; margin-top: 1rem; }
 
 /* Pips: spell slots and death saves */
 .pips { display: flex; flex-wrap: wrap; align-items: center; }
@@ -189,6 +207,11 @@ th:nth-child(2) { width: 4.5rem; }
   .grid:not(.scores) { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
   .hp-form { grid-template-columns: 8rem repeat(3, auto) 1fr; }
   .hp-form input { grid-column: auto; }
+  .roll-form { grid-template-columns: 2fr 1.2fr 1fr 1fr 1fr auto; }
+  .roll-form .wide { grid-column: auto; }
+  .roll-log .settled { display: flex; align-items: center; padding: .125rem 0; }
+  .settled .roll-line { flex: 1; }
+  .settled .roll-actions { margin: 0; }
   .dice-left { flex: 0 1 auto; margin-right: .5rem; }
   .attack-row { grid-template-columns: 2fr 1.2fr 1fr 1fr; }
   .attack-row .wide:first-child { grid-column: auto; }

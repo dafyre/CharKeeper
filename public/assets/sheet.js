@@ -36,6 +36,7 @@ async function send(data) {
     return;
   }
   redraw(reply.html, data.has('amount'));
+  if (data.get('do') === 'roll') resetRollForm();
   showStatus(reply.message, false);
 }
 
@@ -47,12 +48,13 @@ function redraw(parts, clearAmount) {
     if (target) target.innerHTML = html;
   }
   if (!clearAmount) document.getElementById('hp-amount').value = amount;
+  showLocalTimes();
   restoreFocus(focus);
 }
 
 // Redrawing replaces the button you just pressed, so put keyboard focus back.
 function describeFocus() {
-  const part = document.activeElement.closest('#vitals, #slots');
+  const part = document.activeElement.closest('#vitals, #slots, #rolls');
   if (!part) return null;
   const controls = [...part.querySelectorAll('button, input:not([type=hidden])')];
   const { name, value } = document.activeElement;
@@ -63,12 +65,36 @@ function restoreFocus(focus) {
   if (!focus) return;
   const part = document.getElementById(focus.part);
   const controls = [...part.querySelectorAll('button, input:not([type=hidden])')];
-  const isPip = focus.value.includes(':');
-  const same = isPip
+  // Pips and recorded rolls repeat the same buttons, so go by position there.
+  const byPosition = focus.part === 'rolls' || focus.value.includes(':');
+  const same = byPosition
     ? controls[focus.index]
     : controls.find((el) => el.name === focus.name && (el.type === 'number' || el.value === focus.value));
   if (same) same.focus({ preventScroll: true });
 }
+
+// Keep the chosen attack and target for the next swing, but nothing that
+// belonged to just this roll.
+const rollForm = document.getElementById('roll-form');
+
+function resetRollForm() {
+  for (const name of ['d20', 'extra']) rollForm.elements[name].value = '';
+  rollForm.elements.mode.value = 'normal';
+}
+
+function labelTarget() {
+  const kind = rollForm.elements.what.value.split(':')[0];
+  document.getElementById('target-label').textContent = kind === 'attack' ? 'Target’s AC' : 'DC to beat';
+  rollForm.elements.target.disabled = kind === 'death';
+  return kind;
+}
+
+let rollKind = labelTarget();
+rollForm.elements.what.addEventListener('change', () => {
+  const kind = labelTarget();
+  if (kind !== rollKind) rollForm.elements.target.value = ''; // an AC is no use as a DC
+  rollKind = kind;
+});
 
 function showStatus(message, isError) {
   statusLine.textContent = message;

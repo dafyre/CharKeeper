@@ -62,7 +62,7 @@ function find_character(int $userId, int $id): ?array
     }
     $c['saves'] = query('SELECT ability FROM character_saves WHERE character_id = ?', [$id])->fetchAll(PDO::FETCH_COLUMN);
     $c['skills'] = query('SELECT skill, rank_value FROM character_skills WHERE character_id = ?', [$id])->fetchAll(PDO::FETCH_KEY_PAIR);
-    $c['attacks'] = query('SELECT name, ability, proficient, bonus, damage, notes FROM attacks WHERE character_id = ? ORDER BY id', [$id])->fetchAll();
+    $c['attacks'] = query('SELECT id, name, ability, proficient, bonus, damage, notes FROM attacks WHERE character_id = ? ORDER BY id', [$id])->fetchAll();
     $c['items'] = query('SELECT name, quantity, notes FROM items WHERE character_id = ? ORDER BY id', [$id])->fetchAll();
     $c['spells'] = query('SELECT name, level, prepared, notes FROM spells WHERE character_id = ? ORDER BY level, name', [$id])->fetchAll();
     $c['slots'] = [];
@@ -329,6 +329,15 @@ function play_action(int $userId, int $id, array $post): ?string
                     $c[$coin] = play_number($post, $coin, strtolower($label), 0, 99999999);
                 }
                 $message = 'Coins saved.';
+                break;
+            case 'roll':
+                [$c, $message] = record_roll($c, $post);
+                break;
+            case 'roll_outcome':
+            case 'roll_damage':
+            case 'roll_damage_typed':
+            case 'roll_remove':
+                $message = update_roll($id, $action, $delta > 0, $post);
                 break;
             default:
                 throw new InvalidArgumentException('CharKeeper doesn’t know that action.');

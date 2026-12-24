@@ -8,6 +8,7 @@ if ($c === null) {
     fail(404, 'Character not found', 'It may have been deleted, or it belongs to someone else.');
 }
 $stats = derived_stats($c);
+$rolls = list_rolls($c['id'], RECENT_ROLLS + 1);
 $views = dirname(__DIR__) . '/src/views';
 
 $spellsByLevel = [];
@@ -15,7 +16,7 @@ foreach ($c['spells'] as $spell) {
     $spellsByLevel[$spell['level']][] = $spell;
 }
 
-page_top($c['name'], $user, ['sheet.js']);
+page_top($c['name'], $user, ['times.js', 'sheet.js']);
 ?>
 <div class="title-row">
   <div>
@@ -40,6 +41,12 @@ page_top($c['name'], $user, ['sheet.js']);
   <div><dt>Proficiency</dt><dd><?= signed($stats['prof']) ?></dd></div>
   <div><dt>Passive Perception</dt><dd><?= e($stats['passive_perception']) ?></dd></div>
 </dl>
+
+<section class="panel roll-panel">
+  <h2>Rolls</h2>
+  <?php require "$views/roll_form.php" ?>
+  <div id="rolls"><?php require "$views/rolls.php" ?></div>
+</section>
 
 <div class="sheet">
   <section class="abilities" aria-label="Abilities, saving throws and skills">

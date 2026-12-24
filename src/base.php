@@ -10,6 +10,8 @@ require __DIR__ . '/session.php';
 require __DIR__ . '/auth.php';
 require __DIR__ . '/rules.php';
 require __DIR__ . '/characters.php';
+require __DIR__ . '/rolls.php';
+require __DIR__ . '/upgrade.php';
 
 mb_internal_encoding('UTF-8');
 ini_set('display_errors', '0');

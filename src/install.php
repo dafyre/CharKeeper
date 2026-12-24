@@ -68,8 +68,8 @@ function connect_for_install(array $s): PDO
 /** Create the tables and the admin account, or leave the database as it was. */
 function install_database(PDO $pdo, string $username, string $password): void
 {
-    $sql = file_get_contents(dirname(__DIR__) . '/sql/schema.sql');
-    preg_match_all('/^CREATE TABLE (\w+)/m', $sql, $matches);
+    $file = dirname(__DIR__) . '/sql/schema.sql';
+    preg_match_all('/^CREATE TABLE (\w+)/m', file_get_contents($file), $matches);
     $tables = $matches[1];
 
     $existing = array_intersect($tables, $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN));
@@ -80,11 +80,11 @@ function install_database(PDO $pdo, string $username, string $password): void
     db($pdo);
     $created = [];
     try {
-        $statements = explode(';', preg_replace('/^--.*$/m', '', $sql));
-        foreach (array_filter(array_map('trim', $statements)) as $i => $statement) {
+        foreach (sql_statements($file) as $i => $statement) {
             $pdo->exec($statement);
             $created[] = $tables[$i];
         }
+        set_schema_version(SCHEMA_VERSION);
         [$userId, $problem] = register_user($username, $password);
         if ($problem) {
             throw new SetupError($problem);

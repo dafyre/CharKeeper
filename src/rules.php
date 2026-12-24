@@ -137,17 +137,25 @@ function derived_stats(array $c): array
     ];
 }
 
+function damage_bonus(array $attack, array $derived): int
+{
+    return $derived['mods'][$attack['ability']] + $attack['bonus'];
+}
+
+function attack_bonus(array $attack, array $derived): int
+{
+    return damage_bonus($attack, $derived) + ($attack['proficient'] ? $derived['prof'] : 0);
+}
+
 /** To-hit bonus and damage text for one attack, such as ['+5', '1d8+3']. */
 function attack_line(array $attack, array $derived): array
 {
-    $mod = $derived['mods'][$attack['ability']];
-    $hit = $mod + $attack['bonus'] + ($attack['proficient'] ? $derived['prof'] : 0);
-    $extra = $mod + $attack['bonus'];
+    $extra = damage_bonus($attack, $derived);
     $damage = $attack['damage'];
     if ($damage !== '' && $extra !== 0) {
         $damage .= signed($extra);
     }
-    return [signed($hit), $damage];
+    return [signed(attack_bonus($attack, $derived)), $damage];
 }
 
 /** Temporary hit points soak damage first. */
@@ -157,6 +165,83 @@ function take_damage(array $c, int $amount): array
     $c['temp_hp'] -= $soaked;
     $c['current_hp'] = max(0, $c['current_hp'] - ($amount - $soaked));
     return $c;
+}
+
+/** True for a hit or a successful save, false for a miss or failure, null if there is no target to compare with. */
+function roll_outcome(string $kind, int $natural, int $total, ?int $target): ?bool
+{
+    if ($kind !== 'save' && $natural === 20) {
+        return true;
+    }
+    if ($kind !== 'save' && $natural === 1) {
+        return false;
+    }
+    return $target === null ? null : $total >= $target;
+}
+
+function is_critical(array $roll): bool
+{
+    return $roll['kind'] === 'attack' && (int) $roll['natural_roll'] === 20;
+}
+
+function outcome_label(string $kind, bool $success, int $natural): string
+{
+    if ($kind === 'attack') {
+        return $success ? ($natural === 20 ? 'Critical hit' : 'Hit') : 'Miss';
+    }
+    return $success ? 'Success' : 'Failure';
+}
+
+/** A natural 20 wakes the character with 1 HP, and a natural 1 counts as two failures. */
+function apply_death_save(array $c, int $natural, bool $success): array
+{
+    if ($natural === 20) {
+        return heal($c, 1);
+    }
+    if ($success) {
+        $c['death_successes'] = min(3, $c['death_successes'] + 1);
+    } else {
+        $c['death_failures'] = min(3, $c['death_failures'] + ($natural === 1 ? 2 : 1));
+    }
+    return $c;
+}
+
+/**
+ * Break dice text such as "2d6+1d4" or "1d8 fire" into [sign, count, sides]
+ * parts. A plain number has 0 sides. Returns null if it isn't dice.
+ */
+function parse_dice(string $text): ?array
+{
+    $term = '(?:[1-9]\d?)?d(?:100|[1-9]\d?)|\d{1,3}';
+    if (!preg_match("/^((?:$term)(?:\s*[+-]\s*(?:$term))*)(?:\s+[a-z ,]+)?$/iD", trim($text), $match)) {
+        return null;
+    }
+    preg_match_all("/([+-]?)\s*($term)/i", $match[1], $terms, PREG_SET_ORDER);
+    return array_map(function (array $t): array {
+        $sign = $t[1] === '-' ? -1 : 1;
+        $bits = explode('d', strtolower($t[2]));
+        return count($bits) === 1 ? [$sign, (int) $bits[0], 0] : [$sign, (int) ($bits[0] ?: 1), (int) $bits[1]];
+    }, $terms);
+}
+
+/** Roll dice text. A critical hit doubles the dice but not plain numbers. */
+function roll_dice(string $text, bool $critical): ?int
+{
+    $parts = parse_dice($text);
+    if ($parts === null) {
+        return null;
+    }
+    $total = 0;
+    foreach ($parts as [$sign, $count, $sides]) {
+        if ($sides === 0) {
+            $total += $sign * $count;
+            continue;
+        }
+        for ($i = $critical ? $count * 2 : $count; $i > 0; $i--) {
+            $total += $sign * random_int(1, $sides);
+        }
+    }
+    return $total;
 }
 
 /** Any healing ends death saving throws. */

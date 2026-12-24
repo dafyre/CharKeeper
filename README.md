@@ -5,6 +5,7 @@ A web app for keeping track of fifth edition D&D characters. Plain PHP, HTML, CS
 - **Accounts.** Each person signs in and sees only their own characters.
 - **Character sheet.** Type in ability scores, level and proficiencies. Modifiers, saves, skills, initiative, passive Perception, attack bonuses and spell save DC are worked out for you.
 - **Play controls.** Damage, healing, temporary hit points, hit dice, death saves, spell slots, coins and long rests, all from the sheet.
+- **Roll log.** Record attack rolls, damage, saving throws and death saves. Type in what your own dice show, or let CharKeeper roll.
 - **Everything else.** Attacks, spells, inventory, features and notes.
 
 ## Set up
@@ -33,6 +34,10 @@ The installer turns itself off once `config.php` exists, and it never changes a 
 
 Point the site's document root at the `public` folder, not at the project folder, so `config.php` and the source can't be requested. Use HTTPS. Run the installer as soon as the files are uploaded, because until then anyone who finds the site could run it. To open or close sign-ups later, change `allow_registration` in `config.php`.
 
+### Updating
+
+Replace the files and keep your `config.php`. If the new version needs different tables, CharKeeper changes them the next time someone opens a page. Your characters are kept, but it's still wise to back up the database first.
+
 ### Forgotten password
 
 ```sh
@@ -51,6 +56,6 @@ A long rest restores all hit dice, as in the 2024 rules. If you play by the 2014
 | --- | --- |
 | `public/` | Pages, CSS and JavaScript. The only folder the web server should see. |
 | `src/` | Database, sign-in, game rules and page templates. |
-| `sql/` | The database tables. |
+| `sql/` | The database tables, and the upgrades for older databases. |
 | `bin/` | Command-line tools. |
 | `tests/` | Checks for the game rules: `php tests/run.php` |

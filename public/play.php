@@ -27,8 +27,9 @@ if (!wants_json()) {
 }
 
 $c = find_character((int) $user['id'], $id);
+$rolls = list_rolls($id, RECENT_ROLLS + 1);
 $html = [];
-foreach (['vitals', 'slots'] as $part) {
+foreach (['vitals', 'slots', 'rolls'] as $part) {
     ob_start();
     require dirname(__DIR__) . "/src/views/$part.php";
     $html[$part] = ob_get_clean();
