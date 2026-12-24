@@ -47,11 +47,12 @@ function redrawLive(reply) {
   const logBefore = live.querySelector('.chat-log');
   const readingBack = logBefore && logBefore.scrollHeight - logBefore.scrollTop - logBefore.clientHeight > 40 ? logBefore.scrollTop : null;
   const mapBefore = document.getElementById('map-image');
+  const mapIdBefore = mapBefore && mapBefore.closest('svg').dataset.map;
   live.innerHTML = reply.html;
   // Keep the loaded map picture, so it doesn't flicker.
   const mapNow = document.getElementById('map-image');
   if (mapBefore && mapNow && mapBefore.getAttribute('href') === mapNow.getAttribute('href')) mapNow.replaceWith(mapBefore);
-  else if (mapBefore && mapNow) { // the fog changed: show the old picture until the new one is here
+  else if (mapBefore && mapNow && mapNow.closest('svg').dataset.map === mapIdBefore) { // the fog changed: show the old picture until the new one is here
     mapBefore.removeAttribute('id');
     mapNow.before(mapBefore);
     for (const done of ['load', 'error']) mapNow.addEventListener(done, () => mapBefore.remove(), { once: true });
@@ -175,6 +176,11 @@ async function sendForm(form, data) {
       else resetField(el);
     }
     if (reply.base) now.elements.base.value = reply.base;
+    if (reply.map) { // a new map: look at that one from now on
+      const url = new URL(location.href);
+      url.searchParams.set('map', reply.map);
+      history.replaceState(null, '', url);
+    }
     await refresh();
     if (reply.message) showLiveStatus(reply.message, false);
     return true;

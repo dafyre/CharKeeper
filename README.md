@@ -74,7 +74,7 @@ Whoever starts a campaign picks one of their characters to be its GM, and a camp
 | See the scene, party, map and table log, send messages, roll dice | Yes | Yes | Yes |
 | Attack, cast spells and use healing items in a fight | On their turn | For whoever's turn it is | For whoever's turn it is |
 | Move icons on the map | Their own, on their turn | Any | Any |
-| Upload or remove the map, change its fog, run fights, give rewards, change hit points, add creatures and objects, write the scene and GM notes | | Yes | Yes |
+| Add, connect and remove maps, change their fog, run fights, give rewards, change hit points, add creatures and objects, write the scene and GM notes | | Yes | Yes |
 | Invite and remove players, choose who has GM mode or is a GM | | | Yes |
 
 A player can put their icon on the map at any time. While a fight is on, they can then move it only on their own turn. Without a fight there are no turns, so they can move it freely. CharKeeper doesn't measure distances.
@@ -91,11 +91,13 @@ When a fight ends, the GM can give experience, coins and items to the characters
 
 Creatures can be hidden, which keeps them out of everything players see.
 
-Maps are JPEG, PNG or WebP pictures. The browser shrinks big ones to fit in 2 MB. A new map replaces the old one. Each map has its own token size, small, medium or large, chosen when it's uploaded or later in GM mode.
+Maps are JPEG, PNG or WebP pictures. The browser shrinks big ones to fit in 2 MB. Each map has its own token size, small, medium or large, chosen when it's uploaded or later in GM mode.
 
-A map can have fog of war. It's off until someone in GM mode turns it on, or ticks "Start covered in fog" when uploading the map. They then draw on the map to uncover or cover parts of it, or uncover the area around the party with one button. GM mode always shows the whole map, with the fog as a shade. Players get a picture with the covered parts painted over, so opening the picture itself doesn't show more. Creatures and objects in the fog are hidden from players, just like ones the GM hides. Player characters always show. Creatures that aren't on the map aren't in the fog, so hide those until you place them.
+A campaign can have up to 20 maps. GM mode has a button for each one above the map. Stairs, doors and portals connect them: choose where one leads, and CharKeeper puts a matching one on that map to drag into place. They work in both directions, and can also join two places on the same map. Players see the map their own character is on, so the party can split up. They go through with a button under the map, on their own turn during a fight. A door has to be open. Whoever goes through arrives next to the other end, and any fog there is cleared around them. GM mode can send anyone through, or the whole party at once, and can bring someone straight from another map. Players don't see creatures on a map that none of their characters are on, but the table log is shared by everyone.
 
-GM mode can also put objects on the map: treasure chests, doors, traps, barrels, campfires, stairs, signposts and markers. Any of them can hold coins and items. The GM gives those to a character, or splits the coins between the players, and the table log says who got what. Chests and doors can be open or closed. Players see an object's picture and name once it's on the map, unless it's hidden or in the fog. They never see its notes or what's inside. The pictures in `public/assets/objects/` were drawn for CharKeeper.
+A map can have fog of war. It's off until someone in GM mode turns it on, or ticks "Start covered in fog" when uploading the map. They then draw on the map to uncover or cover parts of it, or uncover the area around the party with one button. GM mode always shows the whole map, with the fog as a shade. Players get a picture with the covered parts painted over, so opening the picture itself doesn't show more. Creatures and objects in the fog are hidden from players, just like ones the GM hides. Characters always show to players on the same map. Creatures that aren't on the map aren't in the fog, so hide those until you place them.
+
+GM mode can also put objects on the map: treasure chests, doors, traps, barrels, campfires, stairs, portals, signposts and markers. Any of them can hold coins and items. The GM gives those to a character, or splits the coins between the players, and the table log says who got what. Chests and doors can be open or closed. Players see an object's picture and name once it's on the map, unless it's hidden or in the fog. They never see its notes or what's inside. The pictures in `public/assets/objects/` were drawn for CharKeeper.
 
 When someone leaves, or a campaign is deleted, its characters move to their players' own lists with everything they gained.
 

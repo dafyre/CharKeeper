@@ -10,6 +10,7 @@ require dirname(__DIR__) . '/src/portraits.php';
 require dirname(__DIR__) . '/src/campaigns.php';
 require dirname(__DIR__) . '/src/fog.php';
 require dirname(__DIR__) . '/src/map_objects.php';
+require dirname(__DIR__) . '/src/maps.php';
 
 $failures = 0;
 function check(string $what, mixed $actual, mixed $expected): void
@@ -147,6 +148,17 @@ foreach (OBJECT_KINDS as $kind => $about) {
     }
 }
 check('contents in words', array_values(contents_words(['coins' => ['gp' => 1200], 'items' => [['name' => 'Rope', 'quantity' => 2]]])), ['1,200 gold', 'Rope ×2']);
+
+$at = fn(int $user, ?int $map, int $isGm = 0): array => ['user_id' => $user, 'map_id' => $map, 'is_gm' => $isGm];
+$maps = [4 => ['id' => 4], 7 => ['id' => 7], 9 => ['id' => 9]];
+check('nobody placed: the first map', map_views($maps, [$at(1, null)], 1), ['home_map' => 4, 'open_maps' => [4], 'my_maps' => [4]]);
+check('a split party', map_views($maps, [$at(1, 7), $at(2, 4), $at(3, 7), $at(5, null), $at(6, 9, 1)], 2), ['home_map' => 7, 'open_maps' => [4, 7], 'my_maps' => [4]]);
+check('not on a map yet: where most are', map_views($maps, [$at(1, 7), $at(2, 4), $at(3, 7), $at(5, null)], 5)['my_maps'], [7]);
+check('no maps', map_views([], [$at(1, null)], 1), ['home_map' => null, 'open_maps' => [], 'my_maps' => []]);
+$square = ['width' => 1000, 'height' => 1000, 'icon_size' => 6];
+check('arriving below the stairs', arrival_spot($square, 5000, 5000, []), [5000, 5810]);
+check('the next one stands elsewhere', arrival_spot($square, 5000, 5000, [[5000, 5810]]) !== [5000, 5810], true);
+check('arriving at the edge stays on the map', max(arrival_spot($square, 10000, 10000, [])) <= MAP_UNITS, true);
 
 $foggy = ['width' => 960, 'height' => 480, 'fog' => 1, 'explored' => ''];
 check('fog grid follows the shape of the map', fog_grid(960, 480), [48, 24]);

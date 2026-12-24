@@ -284,6 +284,12 @@ main:has(.map-panel) > #live-status:not(:empty) { position: fixed; top: auto; bo
 #map.placing, #map.painting { cursor: crosshair; }
 #map.painting { touch-action: none; }
 #map.painting .icon { pointer-events: none; }
+.map-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+.map-tabs [aria-current] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.map-tabs small { margin-left: .35rem; opacity: .8; }
+.map-tabs [aria-current] small { color: inherit; }
+.travel { margin-top: .75rem; }
+.map-name input { width: 14rem; }
 .fog-tools { margin-bottom: .75rem; }
 #fog { fill: #1c2226; fill-opacity: .6; pointer-events: none; shape-rendering: crispEdges; }
 .icon-back { fill: var(--portrait); }

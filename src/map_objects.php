@@ -4,30 +4,30 @@ declare(strict_types=1);
 // Things a GM puts on a campaign's map, such as treasure chests, doors and traps.
 // Players only see where they are, never what's inside or the GM's notes.
 
+// Ones with 'links' can lead to another map. See maps.php.
 // The pictures are in public/assets/objects. Ones that open have a second picture, ending in "-open".
 const OBJECT_KINDS = [
-    'chest'    => ['label' => 'Treasure chest', 'opens' => true],
-    'door'     => ['label' => 'Door', 'opens' => true],
-    'trap'     => ['label' => 'Trap', 'opens' => false],
-    'barrel'   => ['label' => 'Barrel', 'opens' => false],
-    'campfire' => ['label' => 'Campfire', 'opens' => false],
-    'stairs'   => ['label' => 'Stairs', 'opens' => false],
-    'signpost' => ['label' => 'Signpost', 'opens' => false],
-    'marker'   => ['label' => 'Marker', 'opens' => false],
+    'chest'    => ['label' => 'Treasure chest', 'opens' => true, 'links' => false],
+    'door'     => ['label' => 'Door', 'opens' => true, 'links' => true],
+    'trap'     => ['label' => 'Trap', 'opens' => false, 'links' => false],
+    'barrel'   => ['label' => 'Barrel', 'opens' => false, 'links' => false],
+    'campfire' => ['label' => 'Campfire', 'opens' => false, 'links' => false],
+    'stairs'   => ['label' => 'Stairs', 'opens' => false, 'links' => true],
+    'portal'   => ['label' => 'Portal', 'opens' => false, 'links' => true],
+    'signpost' => ['label' => 'Signpost', 'opens' => false, 'links' => false],
+    'marker'   => ['label' => 'Marker', 'opens' => false, 'links' => false],
 ];
 const MAX_OBJECTS = 100; // in one campaign
 
 /** The objects in a campaign: 'o' and an id => the row, with the same keys as fighters where they share code. */
-function campaign_objects(int $campaignId, ?array $map): array
+function campaign_objects(int $campaignId, array $maps, array $openMaps): array
 {
     $objects = [];
     foreach (query('SELECT * FROM campaign_objects WHERE campaign_id = ? ORDER BY name, id', [$campaignId]) as $row) {
         $objects["o{$row['id']}"] = [
             'key' => "o{$row['id']}", 'is_object' => true, 'is_character' => false, 'mine' => false,
-            'hidden' => $row['hidden'] === 1 || in_fog($map, $row['map_x'], $row['map_y']),
-            'hidden_by_gm' => $row['hidden'] === 1,
             'contents' => from_json($row['contents']),
-        ] + $row;
+        ] + hidden_reasons($row, $maps, $openMaps) + $row;
     }
     return $objects;
 }
@@ -93,7 +93,13 @@ function add_object(array $campaign, array $post): string
         'INSERT INTO campaign_objects (campaign_id, kind, name, notes, contents, hidden) VALUES (?, ?, ?, ?, ?, ?)',
         [$campaign['id'], $o['kind'], $o['name'], $o['notes'], $o['contents'], (int) isset($post['hidden'])]
     );
-    return "{$o['name']} added. Press “Place {$o['name']}” under the map to put it down.";
+    $message = "{$o['name']} added. Press “Place {$o['name']}” under the map to put it down.";
+    if (input('to', $post) === '') {
+        return $message;
+    }
+    $added = 'o' . db()->lastInsertId();
+    $campaign['objects'] = campaign_objects($campaign['id'], $campaign['maps'], $campaign['open_maps']);
+    return "$message " . connect_object($campaign, ['who' => $added] + $post);
 }
 
 function save_object(array $campaign, array $post): string
@@ -105,6 +111,9 @@ function save_object(array $campaign, array $post): string
     }
     $values = read_object($post);
     update_fighter($o, $values);
+    if (!OBJECT_KINDS[$values['kind']]['links']) {
+        disconnect_object($campaign, $o);
+    }
     return "{$values['name']} saved.";
 }
 
@@ -114,7 +123,9 @@ function open_object(array $campaign, bool $open, array $post): string
     if (!OBJECT_KINDS[$o['kind']]['opens']) {
         throw new InvalidArgumentException('That doesn’t open.');
     }
-    update_fighter($o, ['opened' => (int) $open]);
+    foreach (array_filter([$o, other_end($campaign, $o)]) as $side) { // a door between two maps is the same door
+        update_fighter($side, ['opened' => (int) $open]);
+    }
     $message = "{$o['name']} is " . ($open ? 'open.' : 'closed.');
     add_campaign_log($campaign['id'], null, $message, $o['hidden'] || $o['map_x'] === null);
     return $message;
@@ -130,6 +141,7 @@ function show_object(array $campaign, bool $show, array $post): string
 function remove_object(array $campaign, array $post): string
 {
     $o = posted_object($campaign, $post);
+    disconnect_object($campaign, $o);
     query('DELETE FROM campaign_objects WHERE id = ?', [$o['id']]);
     return "{$o['name']} removed.";
 }

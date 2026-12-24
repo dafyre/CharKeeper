@@ -48,6 +48,7 @@ CREATE TABLE characters (
     campaign_id      INT UNSIGNED      NULL,
     is_gm            TINYINT UNSIGNED  NOT NULL DEFAULT 0,
     initiative       SMALLINT          NULL,
+    map_id           INT UNSIGNED      NULL, -- which of the campaign's maps they are on
     map_x            SMALLINT UNSIGNED NULL,
     map_y            SMALLINT UNSIGNED NULL,
     name             VARCHAR(80)       NOT NULL,
@@ -286,6 +287,7 @@ CREATE TABLE campaign_creatures (
     sheet            MEDIUMTEXT        NULL,
     hidden           TINYINT UNSIGNED  NOT NULL DEFAULT 0,
     initiative       SMALLINT          NULL,
+    map_id           INT UNSIGNED      NULL, -- which of the campaign's maps they are on
     map_x            SMALLINT UNSIGNED NULL,
     map_y            SMALLINT UNSIGNED NULL,
     KEY (campaign_id, id),
@@ -295,7 +297,8 @@ CREATE TABLE campaign_creatures (
 -- Each campaign has at most one map. A new picture gets a new id. icon_size is a percentage of its longer side.
 CREATE TABLE campaign_maps (
     id          INT UNSIGNED      NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    campaign_id INT UNSIGNED      NOT NULL UNIQUE,
+    campaign_id INT UNSIGNED      NOT NULL,
+    name        VARCHAR(60)       NOT NULL DEFAULT '',
     mime_type   VARCHAR(20)       NOT NULL,
     image       MEDIUMBLOB        NOT NULL,
     width       SMALLINT UNSIGNED NOT NULL,
@@ -304,6 +307,7 @@ CREATE TABLE campaign_maps (
     fog         TINYINT UNSIGNED  NOT NULL DEFAULT 0,
     explored    VARCHAR(2304) CHARACTER SET ascii NOT NULL DEFAULT '', -- 1 for each cell players can see. See src/fog.php.
     fogged_image MEDIUMBLOB       NULL, -- what players see, kept until the fog changes
+    KEY campaign_id (campaign_id),
     FOREIGN KEY (campaign_id) REFERENCES campaigns (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -317,6 +321,8 @@ CREATE TABLE campaign_objects (
     contents    MEDIUMTEXT        NOT NULL,
     opened      TINYINT UNSIGNED  NOT NULL DEFAULT 0,
     hidden      TINYINT UNSIGNED  NOT NULL DEFAULT 0,
+    link_id     INT UNSIGNED      NULL, -- the object at the other end of these stairs, or this door or portal
+    map_id      INT UNSIGNED      NULL,
     map_x       SMALLINT UNSIGNED NULL,
     map_y       SMALLINT UNSIGNED NULL,
     FOREIGN KEY (campaign_id) REFERENCES campaigns (id) ON DELETE CASCADE

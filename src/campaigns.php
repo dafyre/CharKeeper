@@ -68,11 +68,10 @@ function find_campaign(int $userId, int $id, bool $lock = false): ?array
     }
     $g['characters'] = campaign_characters($id);
     $g['creatures'] = query('SELECT * FROM campaign_creatures WHERE campaign_id = ? ORDER BY id', [$id])->fetchAll();
-    $g['map'] = query('SELECT id, mime_type, width, height, icon_size, fog, explored FROM campaign_maps WHERE campaign_id = ?', [$id])->fetch() ?: null;
-    if ($g['map'] !== null) { // there used to be a smaller and a bigger size
-        $g['map']['icon_size'] = max(min(array_keys(TOKEN_SIZES)), min(max(array_keys(TOKEN_SIZES)), $g['map']['icon_size']));
-    }
-    $g['objects'] = campaign_objects($id, $g['map']);
+    $g['maps'] = campaign_maps($id);
+    $g['map'] = null; // the one being shown or changed: pages and campaign_action() choose it
+    $g += map_views($g['maps'], $g['characters'], $userId);
+    $g['objects'] = campaign_objects($id, $g['maps'], $g['open_maps']);
     $g['gm_ids'] = array_values(array_unique(array_column(array_filter($g['characters'], fn($c) => $c['is_gm'] === 1), 'user_id')));
     $g['user_id'] = $userId;
     $g['joined'] = $me['joined'] === 1;
@@ -103,6 +102,17 @@ function campaign_characters(int $id): array
     return $characters;
 }
 
+/** Players see no creatures or objects that a GM hides, that are in the fog, or that are on a map without players. */
+function hidden_reasons(array $row, array $maps, array $openMaps): array
+{
+    $fogged = in_fog($maps[$row['map_id']] ?? null, $row['map_x'], $row['map_y']);
+    return [
+        'hidden'       => $row['hidden'] === 1 || $fogged || ($row['map_id'] !== null && !in_array($row['map_id'], $openMaps, true)),
+        'hidden_by_gm' => $row['hidden'] === 1,
+        'fogged'       => $fogged,
+    ];
+}
+
 /** Characters and creatures in one list: 'c' or 'm' and an id => what they have in common. */
 function campaign_fighters(array $campaign): array
 {
@@ -113,11 +123,8 @@ function campaign_fighters(array $campaign): array
             $fighters[$kind . $row['id']] = [
                 'key' => $kind . $row['id'], 'is_character' => $isCharacter,
                 'bonus' => $isCharacter ? derived_stats($row)['initiative'] : $row['initiative_bonus'],
-                // Players see neither the creatures a GM hides nor those standing in the fog.
-                'hidden' => !$isCharacter && ($row['hidden'] === 1 || in_fog($campaign['map'], $row['map_x'], $row['map_y'])),
-                'hidden_by_gm' => !$isCharacter && $row['hidden'] === 1,
                 'mine' => $isCharacter && $row['user_id'] === $campaign['user_id'],
-            ] + $row;
+            ] + ($isCharacter ? ['hidden' => false, 'hidden_by_gm' => false, 'fogged' => false] : hidden_reasons($row, $campaign['maps'], $campaign['open_maps'])) + $row;
         }
     }
     return $fighters;
@@ -243,7 +250,7 @@ function campaign_picture_owner(int $userId, int $campaignId, int $pictureId): i
         return 0;
     }
     foreach ($campaign['fighters'] as $creature) {
-        if (!$creature['is_character'] && $creature['portrait'] === "upload-$pictureId" && ($campaign['gm_mode'] || !$creature['hidden'])) {
+        if (!$creature['is_character'] && $creature['portrait'] === "upload-$pictureId" && ($campaign['gm_mode'] || player_sees($campaign, $creature))) {
             return (int) query('SELECT user_id FROM portrait_uploads WHERE id = ?', [$pictureId])->fetchColumn();
         }
     }
@@ -256,14 +263,14 @@ function campaign_picture_owner(int $userId, int $campaignId, int $pictureId): i
 }
 
 /**
- * The map picture as [mime type, image, fog version], or null if this user isn't in its campaign.
+ * The map picture as [mime type, image, fog version], or null if this user can't see that map.
  * Only GM mode gets the whole picture while there's fog. The version is empty for a whole picture.
  */
 function find_map_picture(int $userId, int $mapId, bool $forGm): ?array
 {
     $map = query('SELECT * FROM campaign_maps WHERE id = ?', [$mapId])->fetch();
     $campaign = $map ? find_campaign($userId, $map['campaign_id']) : null;
-    if ($campaign === null || !$campaign['joined']) {
+    if ($campaign === null || !$campaign['joined'] || !($campaign['gm_mode'] || in_array($mapId, $campaign['my_maps'], true))) {
         return null;
     }
     if (!$map['fog'] || ($forGm && $campaign['gm_mode'])) {

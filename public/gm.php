@@ -14,6 +14,13 @@ if (!$campaign['gm_mode']) {
     fail(403, 'GM mode is closed to you', 'Ask a GM of this campaign to let you open GM mode.');
 }
 $page = 'gm.php';
+$campaign['map'] = $campaign['maps'][(int) input('map', $_GET)] ?? null;
+if ($campaign['map'] === null && $campaign['maps']) {
+    if (count($campaign['maps']) > 1 && !wants_json()) {
+        redirect("gm.php?id=$id&map={$campaign['home_map']}"); // so it doesn't change when the party moves on
+    }
+    $campaign['map'] = $campaign['maps'][$campaign['home_map']];
+}
 $fighters = $campaign['fighters'];
 $order = fight_order($fighters);
 $current = $fighters[$campaign['turn']] ?? null;
@@ -30,15 +37,16 @@ page_top("GM: {$campaign['name']}", $user, ['times.js', 'live.js', 'healing.js',
 <?= $live ?>
 <?php // Outside the live part, which would lose the chosen file. ?>
 <section class="panel">
-  <h2>Upload a map</h2>
+  <h2>Add a map</h2>
   <form class="map-upload" id="map-form" method="post" action="gm.php?id=<?= e($id) ?>" enctype="multipart/form-data" data-key="map-upload">
     <?= csrf_field() ?>
+    <label>Name (players see it)<input name="name" maxlength="60" placeholder="The cellar"></label>
     <label>Picture (JPEG, PNG or WebP)<input type="file" name="picture" accept="image/jpeg,image/png,image/webp" required data-max-bytes="<?= MAX_MAP_BYTES ?>" data-max-side="<?= MAX_MAP_SIDE ?>"></label>
     <label class="token-size">Token size<select name="size"><?php foreach (TOKEN_SIZES as $size => $label): ?><option value="<?= $size ?>"<?= $size === DEFAULT_TOKEN_SIZE ? ' selected' : '' ?>><?= $label ?></option><?php endforeach ?></select></label>
     <label class="check"><input type="checkbox" name="fog"> Start covered in fog</label>
     <button name="do" value="map">Upload map</button>
   </form>
-  <p class="muted roll-hint">A new map replaces the old one and takes every icon off it. Anyone in GM mode can upload one.</p>
+  <p class="muted roll-hint">A campaign can have several maps. Connect them with stairs, doors or portals, and players see the map their character is on. Anyone in GM mode can add one.</p>
 </section>
 <?php
 page_bottom();

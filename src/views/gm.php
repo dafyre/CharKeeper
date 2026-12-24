@@ -41,7 +41,7 @@ $groups = [
       <ul class="lines starters">
       <?php foreach ($fighters as $key => $f): ?>
         <li>
-          <label class="check"><input type="checkbox" name="join[<?= $key ?>]"<?= $f['is_character'] && $f['is_gm'] ? '' : ' checked' ?>> <?= e($f['name']) ?> <span class="muted">(<?= signed($f['bonus']) ?>)</span></label>
+          <label class="check"><input type="checkbox" name="join[<?= $key ?>]"<?= ($f['is_character'] && $f['is_gm']) || ($f['map_id'] !== null && $f['map_id'] !== $campaign['map']['id']) ? '' : ' checked' ?>> <?= e($f['name']) ?> <span class="muted">(<?= signed($f['bonus']) ?>)</span></label>
           <input type="number" name="initiative[<?= $key ?>]" min="-20" max="60" placeholder="Roll" aria-label="Initiative total for <?= e($f['name']) ?>">
         </li>
       <?php endforeach ?>
@@ -70,16 +70,22 @@ $groups = [
 <?php if ($campaign['map']): require __DIR__ . '/campaign_map.php'; ?>
 <div class="map-tools">
   <?php $form('icon-size', 'inline-form') ?>
+    <input type="hidden" name="map" value="<?= $campaign['map']['id'] ?>">
     <label>Token size on this map<select name="size"><?php foreach (TOKEN_SIZES as $size => $label): ?><option value="<?= $size ?>"<?= $size === $campaign['map']['icon_size'] ? ' selected' : '' ?>><?= $label ?></option><?php endforeach ?></select></label>
     <button name="do" value="icon_size">Change</button>
   </form>
-  <details data-key="map-remove"><summary>Remove map</summary><?php $form('map-remove') ?><button name="do" value="map_remove" class="danger">Remove map and icons</button></form></details>
+  <?php $form('map-name', 'inline-form map-name') ?>
+    <input type="hidden" name="map" value="<?= $campaign['map']['id'] ?>">
+    <label>Map name (players see it)<input name="name" maxlength="60" required value="<?= e($campaign['map']['name']) ?>"></label>
+    <button name="do" value="map_name">Rename</button>
+  </form>
+  <details data-key="map-remove"><summary>Remove this map</summary><?php $form('map-remove') ?><input type="hidden" name="map" value="<?= $campaign['map']['id'] ?>"><button name="do" value="map_remove" class="danger">Remove <?= e($campaign['map']['name']) ?></button></form></details>
 </div>
 <?php endif ?>
 <div class="table-top">
 <div class="column">
 <?php if (!$campaign['map']): ?>
-<p class="muted">No map yet. <a href="#map-form">Upload a map</a> for everyone to place their icons on.</p>
+<p class="muted">No map yet. <a href="#map-form">Add a map</a> for everyone to place their icons on.</p>
 <?php endif ?>
 
 <?php foreach ($groups as $title => $group): if (!$group) continue; ?>
@@ -181,7 +187,7 @@ $groups = [
   </form></details>
   <details data-key="delete"><summary>Delete this campaign</summary>
   <?php $form('delete', '', false) ?>
-    <p>This removes the map, notes, creatures and log for everyone. It can’t be undone. Characters go back to their players.</p>
+    <p>This removes the maps, notes, creatures and log for everyone. It can’t be undone. Characters go back to their players.</p>
     <button name="do" value="delete" class="danger">Delete campaign</button>
   </form></details>
 </section>

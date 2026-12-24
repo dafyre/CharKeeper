@@ -28,7 +28,7 @@ $scene = function () use ($campaign): void {
 <?php if ($campaign['round']): ?>
 <section class="panel<?= $myTurn ? ' undo-request' : '' ?>">
   <div class="title-row turn-head">
-    <h2>Round <?= e($campaign['round']) ?>: <?= $current === null || $current['hidden'] ? 'the GM’s turn' : ($myTurn ? 'your turn, ' . e($current['name']) : e($current['name']) . '’s turn') ?></h2>
+    <h2>Round <?= e($campaign['round']) ?>: <?= !isset($fighters[$campaign['turn']]) ? 'the GM’s turn' : ($myTurn ? 'your turn, ' . e($current['name']) : e($current['name']) . '’s turn') ?></h2>
     <?php if ($myTurn): $form('turn') ?>
       <input type="hidden" name="turn" value="<?= e($campaign['turn']) ?>">
       <input type="hidden" name="round" value="<?= e($campaign['round']) ?>">
@@ -56,7 +56,7 @@ $scene = function () use ($campaign): void {
     <li>
       <?= portrait_img(campaign_portrait_url($f, $id), $f['name']) ?>
       <div>
-        <h3><?php if ($f['mine']): ?><a href="character.php?id=<?= e($f['id']) ?>"><?= e($f['name']) ?></a><?php else: ?><?= e($f['name']) ?><?php endif ?><?php if ($f['is_gm']): ?> <span class="tag">GM</span><?php endif ?></h3>
+        <h3><?php if ($f['mine']): ?><a href="character.php?id=<?= e($f['id']) ?>"><?= e($f['name']) ?></a><?php else: ?><?= e($f['name']) ?><?php endif ?><?php if ($f['is_gm']): ?> <span class="tag">GM</span><?php endif ?><?php if ($campaign['map'] && $f['map_id'] !== null && $f['map_id'] !== $campaign['map']['id']): ?> <span class="tag">On another map</span><?php endif ?></h3>
         <p class="muted"><?= $f['mine'] ? 'You' : e($f['username']) ?> · <?= e(trim("Level {$f['level']} {$f['class']}")) ?> · AC <?= e($f['armor_class']) ?></p>
         <p><b><?= e($f['current_hp']) ?></b> / <?= e($f['max_hp']) ?> HP<?= $f['temp_hp'] ? ' + ' . e($f['temp_hp']) . ' temp' : '' ?></p>
         <progress class="hp" max="<?= e($f['max_hp']) ?>" value="<?= e($f['current_hp']) ?>" aria-hidden="true"></progress>

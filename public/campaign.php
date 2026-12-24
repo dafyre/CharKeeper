@@ -14,7 +14,8 @@ if (!$campaign['joined']) {
     redirect('campaigns.php'); // the invitation is there
 }
 $page = 'campaign.php';
-$fighters = array_filter($campaign['fighters'], fn($f) => !$f['hidden']);
+$campaign['map'] = map_for_player($campaign, (int) input('map', $_GET));
+$fighters = array_filter($campaign['fighters'], fn($f) => player_sees($campaign, $f));
 $order = fight_order($campaign['fighters']);
 $current = $campaign['fighters'][$campaign['turn']] ?? null;
 $myTurn = $current !== null && $current['mine'];

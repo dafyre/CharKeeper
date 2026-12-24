@@ -6,7 +6,7 @@ declare(strict_types=1);
 // Who can do what. The checks are here, not in the pages, which only leave out buttons that wouldn't work.
 const CAMPAIGN_ACTIONS = [
     'join' => 'invited', 'decline' => 'invited',
-    'say' => 'player', 'roll' => 'player', 'bring' => 'player', 'leave' => 'player', 'move' => 'player', 'next' => 'player', 'act' => 'player',
+    'say' => 'player', 'roll' => 'player', 'bring' => 'player', 'leave' => 'player', 'move' => 'player', 'travel' => 'player', 'next' => 'player', 'act' => 'player',
     'scene' => 'gm_mode', 'gm_notes' => 'gm_mode', 'start_fight' => 'gm_mode', 'end_fight' => 'gm_mode', 'back' => 'gm_mode',
     'initiative' => 'gm_mode', 'sit_out' => 'gm_mode', 'damage' => 'gm_mode', 'heal' => 'gm_mode', 'temp' => 'gm_mode',
     'creature_use' => 'gm_mode', 'creature_rest' => 'gm_mode', 'creature_add' => 'gm_mode', 'creature_save' => 'gm_mode', 'creature_show' => 'gm_mode', 'creature_hide' => 'gm_mode',
@@ -14,7 +14,8 @@ const CAMPAIGN_ACTIONS = [
     'object_add' => 'gm_mode', 'object_save' => 'gm_mode', 'object_open' => 'gm_mode', 'object_close' => 'gm_mode',
     'object_show' => 'gm_mode', 'object_hide' => 'gm_mode', 'object_remove' => 'gm_mode', 'object_give' => 'gm_mode',
     'fog_on' => 'gm_mode', 'fog_off' => 'gm_mode', 'fog_paint' => 'gm_mode', 'fog_party' => 'gm_mode', 'fog_clear' => 'gm_mode', 'fog_cover' => 'gm_mode',
-    'map' => 'gm_mode', 'map_remove' => 'gm_mode', 'invite' => 'gm', 'allow' => 'gm', 'disallow' => 'gm', 'remove_player' => 'gm',
+    'object_connect' => 'gm_mode', 'object_disconnect' => 'gm_mode',
+    'map' => 'gm_mode', 'map_remove' => 'gm_mode', 'map_name' => 'gm_mode', 'invite' => 'gm', 'allow' => 'gm', 'disallow' => 'gm', 'remove_player' => 'gm',
     'make_gm' => 'gm', 'stop_gm' => 'gm', 'details' => 'gm', 'delete' => 'gm',
 ];
 
@@ -27,6 +28,7 @@ function campaign_action(int $userId, int $id, array $post, array $files = []): 
             return null;
         }
         $action = input('do', $post);
+        $campaign['map'] = $campaign['maps'][(int) input('map', $post)] ?? null; // forms about a map say which
         $needs = CAMPAIGN_ACTIONS[$action] ?? throw new InvalidArgumentException('CharKeeper doesn’t know that action.');
         $allowed = match ($needs) {
             'invited' => !$campaign['joined'],
@@ -74,6 +76,10 @@ function campaign_action(int $userId, int $id, array $post, array $files = []): 
             'object_show', 'object_hide' => show_object($campaign, $action === 'object_show', $post),
             'object_remove'   => remove_object($campaign, $post),
             'object_give'     => give_contents($campaign, $post),
+            'object_connect'  => connect_object($campaign, $post),
+            'object_disconnect' => disconnect_object($campaign, posted_object($campaign, $post)),
+            'travel'          => travel($campaign, $post),
+            'map_name'        => rename_map($campaign, $post),
             'map_remove'      => remove_map($campaign),
             'fog_on', 'fog_off' => set_fog($campaign, $action === 'fog_on'),
             'fog_paint', 'fog_party', 'fog_clear', 'fog_cover' => change_fog($campaign, $action, $post),
@@ -190,7 +196,7 @@ function release_characters(array $campaign, array $characters): void
         // The campaign's name tells it apart from the character it was copied from.
         $name = mb_substr($c['name'], 0, max(20, 77 - mb_strlen($campaign['name']))) . " ({$campaign['name']})";
         query(
-            'UPDATE characters SET name = ?, campaign_id = NULL, is_gm = 0, initiative = NULL, map_x = NULL, map_y = NULL WHERE id = ?',
+            'UPDATE characters SET name = ?, campaign_id = NULL, is_gm = 0, initiative = NULL, map_id = NULL, map_x = NULL, map_y = NULL WHERE id = ?',
             [mb_substr($name, 0, 80), $c['id']]
         );
     }
@@ -438,7 +444,7 @@ function act_in_fight(array $campaign, array $post): string
         throw new InvalidArgumentException('That creature has no attacks saved. Use Damage on whoever it hits.');
     }
     $target = $campaign['fighters'][input('target', $post)] ?? null;
-    if ($target === null || $target['initiative'] === null || ($target['hidden'] && !$campaign['gm_mode'])) {
+    if ($target === null || $target['initiative'] === null || (!$campaign['gm_mode'] && !player_sees($campaign, $target))) {
         throw new InvalidArgumentException('Choose a target who is in the fight.');
     }
     [$kind, $which] = explode(':', input('what', $post), 2) + [1 => ''];
@@ -778,7 +784,7 @@ function use_creature(array $campaign, array $post): string
     }
     $count = input('count', $post) === '' ? 1 : play_number($post, 'count', 'how many', 1, 20);
     // Coins, loot and what belongs to the list itself aren't needed to play it.
-    $sheet = array_diff_key($c, COINS, array_flip(['id', 'user_id', 'campaign_id', 'is_gm', 'initiative', 'map_x', 'map_y', 'items', 'created_at', 'updated_at']));
+    $sheet = array_diff_key($c, COINS, array_flip(['id', 'user_id', 'campaign_id', 'is_gm', 'initiative', 'map_id', 'map_x', 'map_y', 'items', 'created_at', 'updated_at']));
     return insert_creatures($campaign, [
         'name' => mb_substr($c['name'], 0, 70), 'armor_class' => $c['armor_class'], 'initiative_bonus' => derived_stats($c)['initiative'],
         'save_bonus' => 0, 'notes' => '', 'portrait' => $c['portrait'], 'sheet' => to_json($sheet),
@@ -841,7 +847,7 @@ function show_creature(array $campaign, bool $show, array $post): string
 {
     $f = posted_creature($campaign, $post);
     update_fighter($f, ['hidden' => (int) !$show]);
-    if ($show && $f['hidden_by_gm'] && !in_fog($campaign['map'], $f['map_x'], $f['map_y'])) {
+    if ($show && $f['hidden_by_gm'] && !$f['fogged'] && ($f['map_id'] === null || in_array($f['map_id'], $campaign['open_maps'], true))) {
         add_campaign_log($campaign['id'], null, "{$f['name']} appears.");
     }
     return $show ? "Players can see {$f['name']}." : "{$f['name']} is hidden from players.";
@@ -857,9 +863,13 @@ function remove_creature(array $campaign, array $post): string
 
 // The map
 
-/** Keep a new map picture. It replaces the old one, so every icon comes off. map.js has already shrunk big ones. */
+/** Add a map to the campaign. map.js has already shrunk big pictures. */
 function save_map(array $campaign, array $post, array $files): string
 {
+    if (count($campaign['maps']) >= MAX_MAPS) {
+        throw new InvalidArgumentException('A campaign can have ' . MAX_MAPS . ' maps. Remove one first.');
+    }
+    $name = campaign_text($post, 'name', 'The map’s name', 60);
     $size = input('size', $post) === '' ? DEFAULT_TOKEN_SIZE : read_token_size($post);
     $file = $files['picture'] ?? null;
     $status = $file['error'] ?? UPLOAD_ERR_NO_FILE;
@@ -885,21 +895,24 @@ function save_map(array $campaign, array $post, array $files): string
     if ($fog) {
         require_fog($info['mime']);
     }
-    remove_map($campaign);
     query(
-        'INSERT INTO campaign_maps (campaign_id, mime_type, image, width, height, icon_size, fog) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [$campaign['id'], $info['mime'], $image, $info[0], $info[1], $size, (int) $fog]
+        'INSERT INTO campaign_maps (campaign_id, name, mime_type, image, width, height, icon_size, fog) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [$campaign['id'], $name, $info['mime'], $image, $info[0], $info[1], $size, (int) $fog]
     );
+    if ($campaign['maps']) {
+        return 'The map is added. Players see it once their character is on it. Connect it with stairs, a door or a portal.';
+    }
     return $fog ? 'The map is up, covered in fog. Uncover where the party starts.' : 'The map is up. Everyone can place their icons.';
 }
 
 function remove_map(array $campaign): string
 {
-    query('DELETE FROM campaign_maps WHERE campaign_id = ?', [$campaign['id']]);
-    query('UPDATE characters SET map_x = NULL, map_y = NULL WHERE campaign_id = ?', [$campaign['id']]);
-    query('UPDATE campaign_creatures SET map_x = NULL, map_y = NULL WHERE campaign_id = ?', [$campaign['id']]);
-    query('UPDATE campaign_objects SET map_x = NULL, map_y = NULL WHERE campaign_id = ?', [$campaign['id']]);
-    return 'The map is gone.';
+    $map = $campaign['map'] ?? throw new InvalidArgumentException('That map is gone already.');
+    query('DELETE FROM campaign_maps WHERE id = ?', [$map['id']]);
+    foreach (['characters', 'campaign_creatures', 'campaign_objects'] as $table) {
+        query("UPDATE $table SET map_id = NULL, map_x = NULL, map_y = NULL WHERE campaign_id = ? AND map_id = ?", [$campaign['id'], $map['id']]);
+    }
+    return "{$map['name']} is gone.";
 }
 
 // Fog of war. See fog.php.
@@ -928,7 +941,7 @@ function set_fog(array $campaign, bool $on): string
 function change_fog(array $campaign, string $action, array $post): string
 {
     $map = $campaign['map'];
-    if ($map === null || !$map['fog'] || (int) input('map', $post) !== $map['id']) {
+    if ($map === null || !$map['fog']) {
         throw new InvalidArgumentException('The map has changed. Try again on the new one.');
     }
     $cells = fog_cells($map);
@@ -943,11 +956,18 @@ function change_fog(array $campaign, string $action, array $post): string
             '', // it shows on the map already
         ],
     };
+    set_fog_cells($map, $changed, $to);
+    return $message;
+}
+
+/** $to is '1' to uncover these cells, or '0' to cover them. */
+function set_fog_cells(array $map, array $changed, string $to): void
+{
+    $cells = fog_cells($map);
     foreach ($changed as $cell) {
         $cells[$cell] = $to;
     }
     query('UPDATE campaign_maps SET explored = ?, fogged_image = NULL WHERE id = ?', [$cells, $map['id']]);
-    return $message;
 }
 
 function cells_around_party(array $campaign, array $post): array
@@ -956,37 +976,37 @@ function cells_around_party(array $campaign, array $post): array
     if (!isset(FOG_BRUSHES[$radius])) {
         throw new InvalidArgumentException('Choose a small, medium or large brush.');
     }
-    $placed = array_filter($campaign['characters'], fn($c) => $c['map_x'] !== null);
+    $placed = array_filter($campaign['characters'], fn($c) => $c['map_id'] === $campaign['map']['id']);
     if (!$placed) {
-        throw new InvalidArgumentException('No characters are on the map yet.');
+        throw new InvalidArgumentException('No characters are on this map yet.');
     }
     return array_merge(...array_values(array_map(fn($c) => cells_around($campaign['map'], $c['map_x'], $c['map_y'], $radius), $placed)));
 }
 
 function move_icon(array $campaign, array $post): string
 {
-    if ($campaign['map'] === null) {
-        throw new InvalidArgumentException('There’s no map to move on.');
-    }
     $f = posted_piece($campaign, $post);
     if (!can_move($campaign, $f)) {
         throw new InvalidArgumentException($f['mine'] ? "You can move {$f['name']} on their turn." : 'You can only move your own characters.');
     }
-    // A new map means these positions belong to the old one.
-    if ((int) input('map', $post) !== $campaign['map']['id']) {
+    if ($campaign['map'] === null) { // the positions belong to a map that's gone
         throw new InvalidArgumentException('The map has changed. Try again on the new one.');
     }
+    if (!$campaign['gm_mode'] && !in_array($campaign['map']['id'], $f['map_id'] === null ? $campaign['my_maps'] : [$f['map_id']], true)) {
+        throw new InvalidArgumentException("{$f['name']} isn’t on that map.");
+    }
     update_fighter($f, [
+        'map_id' => $campaign['map']['id'],
         'map_x' => play_number($post, 'x', 'the place across', 0, MAP_UNITS),
         'map_y' => play_number($post, 'y', 'the place down', 0, MAP_UNITS),
     ]);
-    return $f['map_x'] === null ? "{$f['name']} is on the map." : "{$f['name']} moved.";
+    return $f['map_id'] !== $campaign['map']['id'] ? "{$f['name']} is on the map." : "{$f['name']} moved.";
 }
 
 function take_off_map(array $campaign, array $post): string
 {
     $f = posted_piece($campaign, $post);
-    update_fighter($f, ['map_x' => null, 'map_y' => null]);
+    update_fighter($f, ['map_id' => null, 'map_x' => null, 'map_y' => null]);
     return "{$f['name']} is off the map.";
 }
 
@@ -999,7 +1019,10 @@ function read_token_size(array $post): int
 function set_icon_size(array $campaign, array $post): string
 {
     $size = read_token_size($post);
-    query('UPDATE campaign_maps SET icon_size = ? WHERE campaign_id = ?', [$size, $campaign['id']]);
+    if ($campaign['map'] === null) {
+        throw new InvalidArgumentException('That map is gone.');
+    }
+    query('UPDATE campaign_maps SET icon_size = ? WHERE id = ?', [$size, $campaign['map']['id']]);
     return 'Tokens on this map are ' . strtolower(TOKEN_SIZES[$size]) . ' now.';
 }
 
@@ -1008,6 +1031,7 @@ function handle_campaign_form(int $userId, int $id, string $page): never
 {
     require_valid_post();
     $action = input('do');
+    $back = "$page?id=$id" . (input('map', $_GET) === '' ? '' : '&map=' . (int) input('map', $_GET));
     try {
         $message = campaign_action($userId, $id, $_POST, $_FILES);
     } catch (InvalidArgumentException $e) {
@@ -1015,7 +1039,7 @@ function handle_campaign_form(int $userId, int $id, string $page): never
             send_json(['error' => $e->getMessage()], 422);
         }
         flash($e->getMessage());
-        redirect("$page?id=$id");
+        redirect($back);
     }
     if ($message === null) {
         campaign_missing();
@@ -1023,14 +1047,15 @@ function handle_campaign_form(int $userId, int $id, string $page): never
     if ($action === 'next' && $page === 'campaign.php') {
         $message = 'Turn ended.'; // a GM looking at the player page may be sharing their screen
     }
+    $newMap = $action === 'map' ? (int) query('SELECT MAX(id) FROM campaign_maps WHERE campaign_id = ?', [$id])->fetchColumn() : null; // show it next
     if (wants_json()) {
         $editsText = in_array($action, ['scene', 'gm_notes'], true);
-        send_json(['message' => $message] + ($editsText ? ['base' => md5(campaign_text($_POST, $action, '', MAX_TEXT))] : []));
+        send_json(['message' => $message] + ($editsText ? ['base' => md5(campaign_text($_POST, $action, '', MAX_TEXT))] : []) + ($newMap ? ['map' => $newMap] : []));
     }
     if ($message !== '') {
         flash($message);
     }
-    redirect(in_array($action, ['decline', 'leave', 'delete'], true) ? 'campaigns.php' : "$page?id=$id");
+    redirect(in_array($action, ['decline', 'leave', 'delete'], true) ? 'campaigns.php' : ($newMap ? "$page?id=$id&map=$newMap" : $back));
 }
 
 function campaign_missing(): never

@@ -9,7 +9,8 @@ $who = '<input type="hidden" name="who" value="' . $key . '">';
     <?php if (($picture = campaign_portrait_url($f, $id)) !== null) echo portrait_img($picture, $f['name']) ?>
     <div class="gm-name">
       <b><?= e($f['name']) ?></b>
-      <?php if ($f['is_character']): ?><span class="muted"><?= e($f['username']) ?></span><?php if ($f['is_gm']): ?> <span class="tag">GM</span><?php endif ?><?php elseif ($f['hidden']): ?><span class="tag"><?= $f['hidden_by_gm'] ? 'Hidden' : 'In the fog' ?></span><?php endif ?>
+      <?php if ($f['is_character']): ?><span class="muted"><?= e($f['username']) ?></span><?php if ($f['is_gm']): ?> <span class="tag">GM</span><?php endif ?><?php elseif ($f['hidden']): ?><span class="tag"><?= hidden_word($f) ?></span><?php endif ?>
+      <?php if ($f['map_id'] !== null && $f['map_id'] !== $campaign['map']['id']): ?><a href="gm.php?id=<?= e($id) ?>&amp;map=<?= $f['map_id'] ?>"><?= e($campaign['maps'][$f['map_id']]['name']) ?></a><?php endif ?>
       <span class="muted">AC <b><?= e($f['armor_class']) ?></b></span>
     </div>
     <div class="gm-hp"><b><?= e($f['current_hp']) ?></b> / <?= e($f['max_hp']) ?><?= $f['temp_hp'] ? ' + ' . e($f['temp_hp']) : '' ?> HP

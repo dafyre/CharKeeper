@@ -2,6 +2,16 @@
 // Chests, doors and other things on the map, for GM mode.
 $receivers = array_filter($fighters, fn($f) => $f['is_character']);
 
+/** Where stairs, a door or a portal can lead: a new one on any map, or one that isn't connected yet. */
+$whereTo = function (?array $o) use ($campaign): void {
+    foreach ($campaign['maps'] as $map) { ?><option value="map:<?= $map['id'] ?>"><?= e($map['name']) ?></option><?php }
+    if ($o === null) return;
+    foreach ($campaign['objects'] as $key => $end) {
+        if ($end['id'] === $o['id'] || !OBJECT_KINDS[$end['kind']]['links'] || other_end($campaign, $end)) continue; ?>
+        <option value="<?= $key ?>"><?= e($end['name'] . ($end['map_id'] === null ? ' (not on a map)' : ' on ' . $campaign['maps'][$end['map_id']]['name'])) ?></option>
+    <?php }
+};
+
 /** Fields for what an object is and what's inside. $key keeps an open "More items" open. */
 $objectFields = function (?array $o, string $key): void {
     $contents = $o['contents'] ?? ['coins' => [], 'items' => []];
@@ -48,8 +58,9 @@ $objectFields = function (?array $o, string $key): void {
         <div>
           <b><?= e($o['name']) ?></b>
           <?php if ($o['opened'] && OBJECT_KINDS[$o['kind']]['opens']): ?><span class="tag">Open</span><?php endif ?>
-          <?php if ($o['hidden']): ?><span class="tag"><?= $o['hidden_by_gm'] ? 'Hidden' : 'In the fog' ?></span><?php endif ?>
-          <?php if ($o['map_x'] === null): ?><span class="tag">Not on the map</span><?php endif ?>
+          <?php if ($o['hidden']): ?><span class="tag"><?= hidden_word($o) ?></span><?php endif ?>
+          <?php if ($o['map_x'] === null): ?><span class="tag">Not on the map</span><?php elseif ($o['map_id'] !== $campaign['map']['id']): ?><a href="gm.php?id=<?= e($id) ?>&amp;map=<?= $o['map_id'] ?>"><?= e($campaign['maps'][$o['map_id']]['name']) ?></a><?php endif ?>
+          <?php if ($end = other_end($campaign, $o)): ?><p>Leads to <?= $end['map_id'] === null ? e($end['name']) . ', which isn’t on a map yet' : '<a href="gm.php?id=' . e($id) . '&amp;map=' . $end['map_id'] . '">' . e($campaign['maps'][$end['map_id']]['name']) . '</a>' ?></p><?php endif ?>
           <?php if ($inside): ?><p>Inside: <?= e(implode(', ', $inside)) ?></p><?php endif ?>
           <?php if ($o['notes'] !== ''): ?><p class="muted"><?= e($o['notes']) ?></p><?php endif ?>
         </div>
@@ -75,6 +86,11 @@ $objectFields = function (?array $o, string $key): void {
         </form>
       </details>
       <?php endif ?>
+      <?php if (OBJECT_KINDS[$o['kind']]['links'] && !$end && $campaign['maps']): $form("connect-$key", 'inline-form') ?>
+        <?= $who ?>
+        <label>Leads to<select name="to"><option value="">Choose</option><?php $whereTo($o) ?></select></label>
+        <button name="do" value="object_connect">Connect</button>
+      </form><?php endif ?>
       <details data-key="more-<?= $key ?>">
         <summary>More<span class="sr"> about <?= e($o['name']) ?></span></summary>
         <?php $form("save-$key", 'object-form') ?>
@@ -87,6 +103,7 @@ $objectFields = function (?array $o, string $key): void {
           <?php if (OBJECT_KINDS[$o['kind']]['opens']): ?><button name="do" value="<?= $o['opened'] ? 'object_close' : 'object_open' ?>"><?= $o['opened'] ? 'Close it' : 'Open it' ?></button><?php endif ?>
           <button name="do" value="<?= $o['hidden_by_gm'] ? 'object_show' : 'object_hide' ?>"><?= $o['hidden_by_gm'] ? 'Show to players' : 'Hide from players' ?></button>
           <?php if ($o['map_x'] !== null): ?><button name="do" value="off_map">Take off the map</button><?php endif ?>
+          <?php if ($end): ?><button name="do" value="object_disconnect">Disconnect</button><?php endif ?>
           <button name="do" value="object_remove">Remove</button>
         </form>
       </details>
@@ -95,9 +112,10 @@ $objectFields = function (?array $o, string $key): void {
   </ul>
   <?php endif ?>
   <details data-key="object-add">
-    <summary>Add a chest, door, trap or other object</summary>
+    <summary>Add a chest, door, stairs, portal or other object</summary>
     <?php $form('object-add', 'object-form') ?>
       <?php $objectFields(null, 'object-add') ?>
+      <?php if (count($campaign['maps']) > 1): ?><label>Leads to (stairs, doors and portals)<select name="to"><option value="">Nowhere</option><?php $whereTo(null) ?></select></label><?php endif ?>
       <label class="check"><input type="checkbox" name="hidden"> Hide from players</label>
       <button name="do" value="object_add" class="primary">Add</button>
     </form>
