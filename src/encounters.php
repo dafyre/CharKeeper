@@ -2,9 +2,12 @@
 declare(strict_types=1);
 
 // Encounters: two characters take turns until one of them drops to 0 hit points.
+// One person can play both, or two people one each (see src/challenges.php).
 // The two sides are numbered 0 and 1, in the order they were picked.
 
 const ENCOUNTERS_PER_PAGE = 50;
+const CHAT_SHOWN = 200;  // latest messages in an encounter's chat
+const MAX_MESSAGE = 500; // characters
 const SPELL_EFFECTS = [
     'half'    => 'Save for half damage',
     'negates' => 'Save for no damage',
@@ -28,11 +31,15 @@ function from_json(string $json): array
 function list_encounters(int $userId, int $limit, int $offset): array
 {
     $rows = query(
-        'SELECT e.id, e.name_one, e.name_two, UNIX_TIMESTAMP(e.created_at) AS started_at, v.state
+        'SELECT e.id, e.name_one, e.name_two, e.waiting_for, e.undo_by, UNIX_TIMESTAMP(e.created_at) AS started_at, v.state,
+                IF(e.user_id = ?, b.username, a.username) AS other_player, e.opponent_id IS NOT NULL AS is_pvp
          FROM encounters e
+         JOIN users a ON a.id = e.user_id
+         LEFT JOIN users b ON b.id = e.opponent_id
          JOIN encounter_events v ON v.id = (SELECT MAX(id) FROM encounter_events WHERE encounter_id = e.id)
-         WHERE e.user_id = ? ORDER BY e.id DESC LIMIT ? OFFSET ?',
-        [$userId, $limit, $offset]
+         WHERE (e.user_id = ? AND e.user_hidden = 0) OR (e.opponent_id = ? AND e.opponent_hidden = 0)
+         ORDER BY e.id DESC LIMIT ? OFFSET ?',
+        [$userId, $userId, $userId, $limit, $offset]
     )->fetchAll();
     return array_map(fn($row) => ['state' => from_json($row['state'])] + $row, $rows);
 }
@@ -40,57 +47,73 @@ function list_encounters(int $userId, int $limit, int $offset): array
 /** Load an encounter with its events, newest first, or null if this user has no such encounter. */
 function find_encounter(int $userId, int $id, bool $lock = false): ?array
 {
-    $row = query('SELECT id, fighters FROM encounters WHERE id = ? AND user_id = ?' . ($lock ? ' FOR UPDATE' : ''), [$id, $userId])->fetch();
+    $row = query(
+        'SELECT id, user_id, opponent_id, undo_by, undo_event, fighters FROM encounters
+         WHERE id = ? AND (user_id = ? OR opponent_id = ?)' . ($lock ? ' FOR UPDATE' : ''),
+        [$id, $userId, $userId]
+    )->fetch();
     if (!$row) {
         return null;
     }
+    $pvp = $row['opponent_id'] !== null;
+    $playerIds = [(int) $row['user_id'], (int) ($row['opponent_id'] ?? $row['user_id'])];
     $events = query('SELECT id, event, state FROM encounter_events WHERE encounter_id = ? ORDER BY id DESC', [$id])->fetchAll();
     return [
-        'id'       => (int) $row['id'],
-        'fighters' => from_json($row['fighters']),
-        'state'    => from_json($events[0]['state']),
-        'last_id'  => (int) $events[0]['id'],
-        'events'   => array_map(fn($v) => from_json($v['event']), $events),
+        'id'         => (int) $row['id'],
+        'player_ids' => $playerIds,
+        'players'    => array_map(fn($player) => (string) query('SELECT username FROM users WHERE id = ?', [$player])->fetchColumn(), $playerIds),
+        // Which side this user plays, or null if they play both.
+        'mine'       => $pvp ? (int) ($playerIds[1] === $userId) : null,
+        'fighters'   => from_json($row['fighters']),
+        'state'      => from_json($events[0]['state']),
+        'last_id'    => (int) $events[0]['id'],
+        // The side that asked to undo the latest event. A request lapses when anything else happens.
+        'undo_by'    => $row['undo_by'] !== null && $row['undo_event'] === (int) $events[0]['id'] ? (int) $row['undo_by'] : null,
+        'events'     => array_map(fn($v) => from_json($v['event']), $events),
     ];
 }
 
-/** Start an encounter from the form on encounters.php. Returns its id. */
+/** One of a user's characters, ready to fight. */
+function find_fighter(int $userId, string $characterId, bool $rested): array
+{
+    $c = find_character($userId, (int) $characterId) ?? throw new InvalidArgumentException('Choose a character.');
+    if (!$rested && $c['current_hp'] === 0) {
+        throw new InvalidArgumentException("{$c['name']} is at 0 hit points and needs healing before this fight can start.");
+    }
+    return $c;
+}
+
+/** Start an encounter between two of a user's own characters. Returns its id. */
 function start_encounter(int $userId, array $post): int
 {
-    $fighters = [];
-    foreach (['one', 'two'] as $side) {
-        $fighters[] = find_character($userId, (int) input($side, $post))
-            ?? throw new InvalidArgumentException('Choose two characters.');
-    }
+    $rested = isset($post['rested']);
+    $fighters = [find_fighter($userId, input('one', $post), $rested), find_fighter($userId, input('two', $post), $rested)];
     if ($fighters[0]['id'] === $fighters[1]['id']) {
         throw new InvalidArgumentException('Choose two different characters.');
     }
+    return transaction(fn() => create_encounter($userId, null, $fighters, $rested, [input('d20_one', $post), input('d20_two', $post)]));
+}
 
-    $rested = isset($post['rested']);
-    $sides = $rolls = [];
-    foreach (['one', 'two'] as $i => $side) {
-        $c = $fighters[$i];
-        if (!$rested && $c['current_hp'] === 0) {
-            throw new InvalidArgumentException("{$c['name']} is at 0 hit points. Heal them first, or start fully rested.");
-        }
+/** Roll initiative and save the encounter. Call inside a transaction. Returns its id. */
+function create_encounter(int $userId, ?int $opponentId, array $fighters, bool $rested, array $d20s = ['', '']): int
+{
+    $sides = $rolls = $copies = [];
+    foreach ($fighters as $i => $c) {
         $sides[] = starting_side($c, $rested);
-        [, $natural, ] = read_d20(['d20' => input("d20_$side", $post)]);
+        [, $natural, ] = read_d20(['d20' => $d20s[$i]]);
         $rolls[] = ['natural_roll' => $natural, 'modifier' => derived_stats($c)['initiative']];
         // The rest of the sheet isn't needed to fight.
-        $fighters[$i] = array_diff_key($c, LONG_FIELDS, COINS, ['items' => 0, 'user_id' => 0]);
+        $copies[] = array_diff_key($c, LONG_FIELDS, COINS, ['items' => 0, 'user_id' => 0]);
     }
     $first = first_to_act($rolls, array_column($fighters, 'score_dex'));
     $state = ['round' => 1, 'turn' => $first, 'first' => $first, 'winner' => null, 'sides' => $sides];
-
-    return transaction(function () use ($userId, $fighters, $rolls, $first, $state): int {
-        query(
-            'INSERT INTO encounters (user_id, name_one, name_two, fighters) VALUES (?, ?, ?, ?)',
-            [$userId, $fighters[0]['name'], $fighters[1]['name'], to_json($fighters)]
-        );
-        $id = (int) db()->lastInsertId();
-        add_encounter_event($id, ['type' => 'start', 'actor' => $first, 'initiative' => $rolls], $state);
-        return $id;
-    });
+    query(
+        'INSERT INTO encounters (user_id, opponent_id, waiting_for, name_one, name_two, fighters) VALUES (?, ?, ?, ?, ?, ?)',
+        [$userId, $opponentId, $opponentId === null ? null : [$userId, $opponentId][$first], $fighters[0]['name'], $fighters[1]['name'], to_json($copies)]
+    );
+    $id = (int) db()->lastInsertId();
+    add_encounter_event($id, ['type' => 'start', 'actor' => $first, 'initiative' => $rolls], $state);
+    return $id;
 }
 
 function add_encounter_event(int $encounterId, array $event, array $state): void
@@ -133,30 +156,134 @@ function encounter_action(int $userId, int $id, array $post): ?string
             throw new InvalidArgumentException('The encounter had already moved on, so nothing was done. This is how it stands now.');
         }
         $action = input('do', $post);
-        if ($action === 'undo') {
-            if (count($encounter['events']) === 1) {
-                throw new InvalidArgumentException('There is nothing to undo.');
-            }
-            query('DELETE FROM encounter_events WHERE id = ?', [$encounter['last_id']]);
-            return 'Undone.';
+        $mine = $encounter['mine'];
+        if (str_starts_with($action, 'undo')) {
+            return undo_action($encounter, $action);
         }
 
         $state = $encounter['state'];
         if ($state['winner'] !== null) {
             throw new InvalidArgumentException('This encounter is over. Undo the last action to carry on.');
         }
+        if ($mine !== null && $mine !== $state['turn'] && !in_array($action, ['adjust', 'forfeit'], true)) {
+            throw new InvalidArgumentException("It’s {$encounter['fighters'][$state['turn']]['name']}’s turn.");
+        }
+        if ($mine !== null && $action === 'spell') {
+            unset($post['d20']); // the save is the other player's roll, so the caster can't type it in
+        }
         [$event, $state] = match ($action) {
-            'attack' => encounter_attack($encounter['fighters'], $state, $post),
-            'spell'  => encounter_spell($encounter['fighters'], $state, $post),
-            'adjust' => encounter_adjust($state, $post),
-            'turn'   => next_turn($state),
-            default  => throw new InvalidArgumentException('CharKeeper doesn’t know that action.'),
+            'attack'  => encounter_attack($encounter['fighters'], $state, $post),
+            'spell'   => encounter_spell($encounter['fighters'], $state, $post),
+            'adjust'  => encounter_adjust($mine ?? $state['turn'], $state, $post),
+            'turn'    => next_turn($state),
+            'forfeit' => forfeit($mine ?? $state['turn'], $state),
+            default   => throw new InvalidArgumentException('CharKeeper doesn’t know that action.'),
         };
         $state = settle_winner($state);
         $event['winner'] = $state['winner'];
         add_encounter_event($id, $event, $state);
+        save_waiting($encounter, $state, null);
         return event_message($event, array_column($encounter['fighters'], 'name'));
     });
+}
+
+/** Undo the latest event. When two people play, one asks and the other has to agree. */
+function undo_action(array $encounter, string $action): string
+{
+    if (count($encounter['events']) === 1) {
+        throw new InvalidArgumentException('There is nothing to undo.');
+    }
+    $mine = $encounter['mine'];
+    if ($mine !== null && $action === 'undo') {
+        save_waiting($encounter, $encounter['state'], $mine);
+        return "Asked {$encounter['players'][1 - $mine]} to agree to the undo.";
+    }
+    if ($mine !== null && $encounter['undo_by'] !== 1 - $mine) {
+        throw new InvalidArgumentException('Nobody is asking for an undo now.');
+    }
+    if ($action === 'undo_refuse') {
+        save_waiting($encounter, $encounter['state'], null);
+        return 'The last action stands.';
+    }
+    query('DELETE FROM encounter_events WHERE id = ?', [$encounter['last_id']]);
+    $before = query('SELECT state FROM encounter_events WHERE encounter_id = ? ORDER BY id DESC LIMIT 1', [$encounter['id']])->fetchColumn();
+    save_waiting($encounter, from_json($before), null);
+    return 'Undone.';
+}
+
+/** Note who has to act next, and who, if anyone, has asked for an undo. */
+function save_waiting(array $encounter, array $state, ?int $undoBy): void
+{
+    $side = match (true) {
+        $encounter['mine'] === null => null,
+        $undoBy !== null            => 1 - $undoBy,
+        $state['winner'] !== null   => null,
+        default                     => $state['turn'],
+    };
+    query(
+        'UPDATE encounters SET waiting_for = ?, undo_by = ?, undo_event = ? WHERE id = ?',
+        [$side === null ? null : $encounter['player_ids'][$side], $undoBy, $undoBy === null ? null : $encounter['last_id'], $encounter['id']]
+    );
+}
+
+/** Delete an encounter. When two people played, it goes once both have removed it. Returns a message. */
+function remove_encounter(int $userId, int $id): ?string
+{
+    return transaction(function () use ($userId, $id): ?string {
+        $encounter = find_encounter($userId, $id, true);
+        if ($encounter === null) {
+            return null;
+        }
+        if ($encounter['mine'] === null) {
+            query('DELETE FROM encounters WHERE id = ?', [$id]);
+            return 'Encounter deleted.';
+        }
+        if ($encounter['state']['winner'] === null) {
+            throw new InvalidArgumentException('This encounter is still going. Forfeit first to leave it.');
+        }
+        query('UPDATE encounters SET ' . ['user_hidden', 'opponent_hidden'][$encounter['mine']] . ' = 1 WHERE id = ?', [$id]);
+        query('DELETE FROM encounters WHERE id = ? AND user_hidden = 1 AND opponent_hidden = 1', [$id]);
+        return 'Encounter removed from your list.';
+    });
+}
+
+/** Where to load a fighter's portrait from. The other player's own picture is only served through the encounter. */
+function fighter_portrait_url(array $encounter, int $side): ?string
+{
+    $key = $encounter['fighters'][$side]['portrait'] ?? ''; // encounters from before portraits have none
+    if ($encounter['mine'] === null || $side === $encounter['mine'] || !str_starts_with($key, 'upload-')) {
+        return portrait_url($key);
+    }
+    $picture = (int) substr($key, strlen('upload-'));
+    $exists = query('SELECT 1 FROM portrait_uploads WHERE id = ? AND user_id = ?', [$picture, $encounter['player_ids'][$side]])->fetchColumn();
+    return $exists ? "portrait.php?id=$picture&encounter={$encounter['id']}" : null;
+}
+
+/** The latest chat messages, oldest first. */
+function list_messages(int $encounterId): array
+{
+    return array_reverse(query(
+        'SELECT side, body, UNIX_TIMESTAMP(created_at) AS sent_at FROM encounter_messages WHERE encounter_id = ? ORDER BY id DESC LIMIT ?',
+        [$encounterId, CHAT_SHOWN]
+    )->fetchAll());
+}
+
+function send_message(array $encounter, array $post): void
+{
+    $body = input('message', $post);
+    if ($encounter['mine'] === null) {
+        throw new InvalidArgumentException('Chat is for encounters between two players.');
+    }
+    if ($body === '' || mb_strlen($body) > MAX_MESSAGE) {
+        throw new InvalidArgumentException('Messages can be 1 to ' . MAX_MESSAGE . ' characters.');
+    }
+    query('INSERT INTO encounter_messages (encounter_id, side, body) VALUES (?, ?, ?)', [$encounter['id'], $encounter['mine'], $body]);
+}
+
+function forfeit(int $side, array $state): array
+{
+    $state['winner'] = 1 - $side;
+    return [['type' => 'forfeit', 'actor' => $side], $state];
 }
 
 function next_turn(array $state): array
@@ -220,6 +347,7 @@ function encounter_attack(array $fighters, array $state, array $post): array
     return [[
         'type' => 'attack', 'actor' => $me, 'target' => 1 - $me, 'label' => $attack['name'], 'choice' => input('attack', $post),
         'roll' => $roll, 'slot' => $slot, 'effect' => 'damage', 'amount' => $damage,
+        'by_hand' => by_hand($post, ['d20' => 'd20', 'extra' => 'extra to hit', 'damage' => 'damage', 'extra_damage' => 'extra damage']),
     ], $state];
 }
 
@@ -273,11 +401,12 @@ function encounter_spell(array $fighters, array $state, array $post): array
         'type' => 'spell', 'actor' => $me, 'target' => $effect === 'heal' ? $me : 1 - $me, 'label' => $spell['name'], 'choice' => input('spell', $post),
         'choices' => ['effect' => $effect, 'save' => input('save', $post)],
         'roll' => $roll, 'slot' => $slot, 'effect' => $effect === 'heal' ? 'heal' : 'damage', 'amount' => $amount,
+        'by_hand' => by_hand($post, ['extra' => 'extra to save', 'amount' => 'amount']),
     ], $state];
 }
 
 /** Anything the other actions don't cover: potions, class features, reactions, hazards. */
-function encounter_adjust(array $state, array $post): array
+function encounter_adjust(int $actor, array $state, array $post): array
 {
     $target = play_number($post, 'target', 'who it affects', 0, 1);
     $effect = input('effect', $post);
@@ -296,7 +425,19 @@ function encounter_adjust(array $state, array $post): array
         'heal'   => heal($side, $amount),
         'temp'   => ['temp_hp' => $amount] + $side,
     };
-    return [['type' => 'adjust', 'actor' => $state['turn'], 'target' => $target, 'label' => $label, 'effect' => $effect, 'amount' => $amount], $state];
+    return [['type' => 'adjust', 'actor' => $actor, 'target' => $target, 'label' => $label, 'effect' => $effect, 'amount' => $amount], $state];
+}
+
+/** What the player typed in instead of leaving it to CharKeeper, so an opponent can see it. */
+function by_hand(array $post, array $fields): array
+{
+    $typed = [];
+    foreach ($fields as $key => $label) {
+        if (input($key, $post) !== '') {
+            $typed[] = "$label " . input($key, $post);
+        }
+    }
+    return $typed;
 }
 
 /** Dice or a plain number from a form, such as "2d6+3" or "11". Blank stays blank. */
@@ -365,6 +506,8 @@ function event_message(array $event, array $names): string
             . ($event['roll'] ? " $target " . ($event['roll']['outcome'] ? 'saves.' : 'fails the save.') : '')
             . ($event['amount'] === null ? '' : " $change"),
         'adjust' => $change,
+        'forfeit' => "{$names[$event['actor']]} forfeits.",
+        'start'  => "{$names[$event['actor']]} goes first.",
     };
-    return $message . ($event['winner'] === null ? '' : " {$names[$event['winner']]} wins!");
+    return $message . (($event['winner'] ?? null) === null ? '' : " {$names[$event['winner']]} wins!");
 }

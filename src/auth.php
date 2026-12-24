@@ -10,7 +10,7 @@ function current_user(): ?array
     static $user = false;
     if ($user === false) {
         $id = $_SESSION['user_id'] ?? null;
-        $user = $id ? (query('SELECT id, username FROM users WHERE id = ?', [$id])->fetch() ?: null) : null;
+        $user = $id ? (query('SELECT id, username, is_admin FROM users WHERE id = ?', [$id])->fetch() ?: null) : null;
     }
     return $user;
 }

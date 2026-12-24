@@ -13,6 +13,7 @@ require __DIR__ . '/portraits.php';
 require __DIR__ . '/characters.php';
 require __DIR__ . '/rolls.php';
 require __DIR__ . '/encounters.php';
+require __DIR__ . '/challenges.php';
 require __DIR__ . '/upgrade.php';
 
 mb_internal_encoding('UTF-8');

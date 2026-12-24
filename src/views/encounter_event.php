@@ -9,10 +9,12 @@ Round 1: <?= e($actor) ?> goes first. <span class="muted">Initiative: <?php
         echo $i ? ', ' : '', e($names[$i]), ' <b>', $roll['natural_roll'] + $roll['modifier'], '</b> (', $roll['natural_roll'], $roll['modifier'] ? ' ' . signed($roll['modifier']) : '', ')';
     }
 ?></span>
+<?php elseif ($event['type'] === 'forfeit'): ?>
+<div class="roll-line"><span class="roll-label"><?= e($actor) ?> forfeits</span> <span class="outcome"><?= e($names[$event['winner']]) ?> wins</span></div>
 <?php else: ?>
 <div class="roll-line">
   <?php if ($event['type'] === 'adjust'): ?>
-  <span class="roll-label"><?= e($event['label'] !== '' ? $event['label'] : 'Adjustment') ?></span>
+  <span class="roll-label"><?= $mine === null ? '' : e($actor) . ': ' ?><?= e($event['label'] !== '' ? $event['label'] : 'Adjustment') ?></span>
   <?php else: ?>
   <span class="roll-label"><?= e($actor) ?>: <?= e($event['label']) ?></span>
   <?php endif ?>
@@ -28,6 +30,7 @@ Round 1: <?= e($actor) ?> goes first. <span class="muted">Initiative: <?php
       'temp'   => e($names[$event['target']]) . ' has <b>' . e($event['amount']) . '</b> temporary HP',
   } ?></span>
   <?php endif ?>
+  <?php if ($mine !== null && !empty($event['by_hand'])): ?><span class="muted">Typed in: <?= e(implode(', ', $event['by_hand'])) ?></span><?php endif ?>
   <?php if ($event['winner'] !== null): ?><span class="outcome"><?= e($names[$event['winner']]) ?> wins</span><?php endif ?>
 </div>
 <?php endif ?>

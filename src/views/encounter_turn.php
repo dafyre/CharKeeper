@@ -1,5 +1,5 @@
 <?php
-// Everything the character whose turn it is can do.
+// Everything the character whose turn it is can do. A player waiting for their turn can still react.
 $me = $state['turn'];
 $c = $fighters[$me];
 $stats = derived_stats($c);
@@ -26,27 +26,24 @@ $attackLabels = fn(array $attacks): array => array_map(
     $attacks
 );
 $slotChoices = ['' => 'If needed'] + array_combine(array_keys($slotsLeft), array_map(fn($level) => "Level $level", array_keys($slotsLeft)));
-$formStart = function () use ($id, $encounter): void { ?>
-  <form class="fight-form" method="post" action="encounter.php?id=<?= e($id) ?>">
-    <?= csrf_field() ?>
-    <input type="hidden" name="after" value="<?= e($encounter['last_id']) ?>">
-<?php };
 ?>
 <section class="panel turn">
+<?php if ($mine !== null && $mine !== $me): ?>
+  <h2>Waiting for <?= e($players[$me]) ?></h2>
+  <p class="muted">It’s <?= e($names[$me]) ?>’s turn. This page updates by itself when they act.</p>
+<?php else: ?>
   <div class="title-row">
-    <h2><?= e($names[$me]) ?>’s turn</h2>
-    <form method="post" action="encounter.php?id=<?= e($id) ?>">
-      <?= csrf_field() ?>
-      <input type="hidden" name="after" value="<?= e($encounter['last_id']) ?>">
+    <h2><?= $mine === null ? e($names[$me]) . '’s turn' : 'Your turn' ?></h2>
+    <?php $actionForm('turn') ?>
       <button name="do" value="turn">End turn</button>
     </form>
   </div>
 
   <h3>Attack <?= e($foe) ?></h3>
-  <?php $formStart() ?>
+  <?php $actionForm('attack', 'fight-form') ?>
     <label class="wide">Attack
       <select name="attack">
-        <?php if ($ownAttacks): ?><optgroup label="Their attacks"><?php $options($attackLabels($ownAttacks), $was('attack', 'attack')) ?></optgroup><?php endif ?>
+        <?php if ($ownAttacks): ?><optgroup label="<?= $mine === null ? 'Their' : 'Your' ?> attacks"><?php $options($attackLabels($ownAttacks), $was('attack', 'attack')) ?></optgroup><?php endif ?>
         <optgroup label="<?= $ownAttacks ? 'Other attacks' : 'Attacks' ?>"><?php $options($attackLabels(general_attacks($c)), $was('attack', 'attack')) ?></optgroup>
       </select>
     </label>
@@ -63,14 +60,16 @@ $formStart = function () use ($id, $encounter): void { ?>
 
   <?php if ($otherSpells): ?>
   <h3>Cast another spell</h3>
-  <?php $formStart() ?>
+  <?php $actionForm('spell', 'fight-form') ?>
     <label class="wide">Spell
       <select name="spell"><?php $options(array_map(fn($spell) => $spell['name'] . ' (' . ($spell['level'] ? "level {$spell['level']}" : 'cantrip') . ($spell['damage'] !== '' ? ", {$spell['damage']}" : '') . ')', $otherSpells), $was('spell', 'spell')) ?></select>
     </label>
     <label class="wide">Effect<select name="effect"><?php $options(SPELL_EFFECTS, $was('spell', 'effect')) ?></select></label>
     <label>Saving throw<select name="save"><?php $options(ABILITIES, $was('spell', 'save') ?: 'dex') ?></select></label>
     <label>Save dice<select name="mode"><?php $options(ROLL_MODES, $was('spell', 'mode')) ?></select></label>
+    <?php if ($mine === null): ?>
     <label>Save d20<input type="number" name="d20" min="1" max="20" inputmode="numeric" placeholder="Roll for me" value="<?= e($was('spell', 'd20')) ?>"></label>
+    <?php endif ?>
     <label>Extra to save<input type="number" name="extra" min="-50" max="50" placeholder="0" value="<?= e($was('spell', 'extra')) ?>"></label>
     <label>Amount<input name="amount" maxlength="30" autocomplete="off" placeholder="Roll for me" value="<?= e($was('spell', 'amount')) ?>"></label>
     <?php if ($slotsLeft): ?>
@@ -82,10 +81,11 @@ $formStart = function () use ($id, $encounter): void { ?>
   <p class="muted roll-hint">To cast <?= e($names[$me]) ?>’s spells, choose a spellcasting ability on their sheet, then start a new encounter.</p>
   <?php endif ?>
 
-  <details<?= $error && input('do') === 'adjust' ? ' open' : '' ?>>
-    <summary>Potions, features and anything else</summary>
-    <?php $formStart() ?>
-      <label>Who<select name="target"><?php $options($names, $was('adjust', 'target') !== '' ? $was('adjust', 'target') : (string) $me) ?></select></label>
+<?php endif ?>
+  <details data-key="adjust"<?= $error && input('do') === 'adjust' ? ' open' : '' ?>>
+    <summary><?= $mine !== null && $mine !== $me ? 'Reactions and anything else' : 'Potions, features and anything else' ?></summary>
+    <?php $actionForm('adjust', 'fight-form') ?>
+      <label>Who<select name="target"><?php $options($names, $was('adjust', 'target') !== '' ? $was('adjust', 'target') : (string) ($mine ?? $me)) ?></select></label>
       <label>Change<select name="effect"><?php $options(ADJUSTMENTS, $was('adjust', 'effect') ?: 'heal') ?></select></label>
       <label>Amount<input name="amount" maxlength="30" autocomplete="off" placeholder="e.g. 2d4+2" required value="<?= e($was('adjust', 'amount')) ?>"></label>
       <label class="wide">What was it?<input name="label" maxlength="80" placeholder="Healing potion" value="<?= e($was('adjust', 'label')) ?>"></label>

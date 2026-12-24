@@ -157,15 +157,26 @@ CREATE TABLE rolls (
 
 -- fighters is a JSON copy of both characters from when the encounter started,
 -- so nothing that happens in it changes their sheets, and editing a sheet doesn't change it.
+-- opponent_id is set when two people play, and then user_id plays name_one and opponent_id plays name_two.
+-- waiting_for is the player who has to do something next. undo_by (side 0 or 1) has asked to undo undo_event.
+-- A player who removes a finished encounter from their list sets their hidden column.
 CREATE TABLE encounters (
-    id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    user_id    INT UNSIGNED NOT NULL,
-    name_one   VARCHAR(80)  NOT NULL,
-    name_two   VARCHAR(80)  NOT NULL,
-    fighters   MEDIUMTEXT   NOT NULL,
-    created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id              INT UNSIGNED     NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id         INT UNSIGNED     NOT NULL,
+    opponent_id     INT UNSIGNED     NULL,
+    waiting_for     INT UNSIGNED     NULL,
+    undo_by         TINYINT UNSIGNED NULL,
+    undo_event      INT UNSIGNED     NULL,
+    user_hidden     TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    opponent_hidden TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    name_one        VARCHAR(80)      NOT NULL,
+    name_two        VARCHAR(80)      NOT NULL,
+    fighters        MEDIUMTEXT       NOT NULL,
+    created_at      TIMESTAMP        NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY (user_id, id),
-    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+    KEY (opponent_id, id),
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    FOREIGN KEY (opponent_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Everything that happened, in order. state is JSON for how things stood afterwards,
@@ -187,6 +198,37 @@ CREATE TABLE portrait_uploads (
     image      MEDIUMBLOB   NOT NULL,
     created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Challenges that haven't been accepted. Accepting one turns it into an encounter.
+CREATE TABLE challenges (
+    id            INT UNSIGNED     NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    challenger_id INT UNSIGNED     NOT NULL,
+    opponent_id   INT UNSIGNED     NOT NULL,
+    character_id  INT UNSIGNED     NOT NULL,
+    rested        TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    declined      TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    UNIQUE KEY (challenger_id, opponent_id),
+    FOREIGN KEY (challenger_id) REFERENCES users (id) ON DELETE CASCADE,
+    FOREIGN KEY (opponent_id) REFERENCES users (id) ON DELETE CASCADE,
+    FOREIGN KEY (character_id) REFERENCES characters (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Links that let one person each create an account while sign-ups are closed.
+CREATE TABLE invites (
+    token_hash CHAR(64)     NOT NULL PRIMARY KEY,
+    expires_at INT UNSIGNED NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- What the two players say to each other. side is 0 or 1, as in the encounter.
+CREATE TABLE encounter_messages (
+    id           INT UNSIGNED     NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    encounter_id INT UNSIGNED     NOT NULL,
+    side         TINYINT UNSIGNED NOT NULL,
+    body         VARCHAR(500)     NOT NULL,
+    created_at   TIMESTAMP        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY (encounter_id, id),
+    FOREIGN KEY (encounter_id) REFERENCES encounters (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Which version of these tables this database has. See src/upgrade.php.

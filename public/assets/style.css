@@ -180,6 +180,25 @@ summary { min-height: 2.75rem; line-height: 2.75rem; color: var(--accent); font-
 .turn-line .muted { font-weight: 400; }
 .delete-encounter { margin-top: 1rem; }
 
+.badge { display: inline-block; min-width: 1.375rem; padding: 0 .375rem; border-radius: 1rem; background: var(--blood); color: var(--on-blood); font-size: .8125rem; font-weight: 700; text-align: center; }
+#live > * + *, #live + *, .encounter-setup + *, #invite { margin-top: 1rem; }
+#live > .fighters { margin-bottom: 0; }
+#live-status:empty { display: none; }
+.encounter-setup { display: grid; gap: 1rem; align-items: start; }
+.challenge.incoming, .undo-request { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.challenge:not(.incoming) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; }
+.challenge:not(.incoming) p { margin: 0; }
+.fighter .player { font-weight: 600; overflow-wrap: anywhere; }
+.log-and-chat { display: grid; gap: 1rem; align-items: start; }
+.log-and-chat > .panel { margin: 0; }
+.chat-log { list-style: none; margin: 0 0 .75rem; padding: 0; max-height: 20rem; overflow-y: auto; }
+.chat-log li { width: fit-content; max-width: 85%; margin-bottom: .5rem; padding: .5rem .75rem; border-radius: 8px; background: var(--sunk); }
+.chat-log .mine { margin-left: auto; background: var(--accent); color: var(--on-accent); }
+.chat-from { display: block; font-size: .8125rem; font-weight: 600; }
+.chat-from time { font-weight: 400; }
+.chat-body { overflow-wrap: anywhere; }
+.chat-form { display: grid; grid-template-columns: 1fr auto; gap: .5rem; }
+
 /* Pips: spell slots and death saves */
 .pips { display: flex; flex-wrap: wrap; align-items: center; }
 .pip-label { min-width: 4.5rem; }
@@ -279,4 +298,6 @@ th:nth-child(2) { width: 4.5rem; }
 }
 @media (min-width: 62rem) {
   .sheet { grid-template-columns: 1.15fr 1fr; }
+  .encounter-setup { grid-template-columns: 1fr 1fr; }
+  .log-and-chat { grid-template-columns: 1fr 1.4fr; }
 }

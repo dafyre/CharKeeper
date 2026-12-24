@@ -15,7 +15,7 @@
 <header class="site">
   <a class="brand" href="index.php">CharKeeper</a>
 <?php if ($user): ?>
-  <nav><a href="index.php">Characters</a> <a href="encounters.php">Encounters</a></nav>
+  <nav><a href="index.php">Characters</a> <a href="encounters.php">Encounters<?php if ($waiting = count_waiting((int) $user['id'])): ?> <span class="badge"><?= $waiting ?><span class="sr"> waiting for you</span></span><?php endif ?></a></nav>
   <form method="post" action="logout.php">
     <?= csrf_field() ?>
     <span class="muted"><?= e($user['username']) ?></span>

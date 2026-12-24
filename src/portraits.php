@@ -340,7 +340,11 @@ function remove_uploaded_portraits(int $userId, array $keys): void
 /** A character's portrait, or their initial if they don't have one. Decorative: the name is always beside it. */
 function portrait_html(string $key, string $name): string
 {
-    $url = portrait_url($key);
+    return portrait_img(portrait_url($key), $name);
+}
+
+function portrait_img(?string $url, string $name): string
+{
     if ($url === null) {
         return '<span class="portrait" aria-hidden="true">' . e(mb_strtoupper(mb_substr($name, 0, 1))) . '</span>';
     }
