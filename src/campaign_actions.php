@@ -11,6 +11,7 @@ const CAMPAIGN_ACTIONS = [
     'initiative' => 'gm_mode', 'sit_out' => 'gm_mode', 'damage' => 'gm_mode', 'heal' => 'gm_mode', 'temp' => 'gm_mode',
     'creature_use' => 'gm_mode', 'creature_rest' => 'gm_mode', 'creature_add' => 'gm_mode', 'creature_save' => 'gm_mode', 'creature_show' => 'gm_mode', 'creature_hide' => 'gm_mode',
     'creature_remove' => 'gm_mode', 'off_map' => 'gm_mode', 'icon_size' => 'gm_mode',
+    'fog_on' => 'gm_mode', 'fog_off' => 'gm_mode', 'fog_paint' => 'gm_mode', 'fog_party' => 'gm_mode', 'fog_clear' => 'gm_mode', 'fog_cover' => 'gm_mode',
     'map' => 'gm_mode', 'map_remove' => 'gm_mode', 'invite' => 'gm', 'allow' => 'gm', 'disallow' => 'gm', 'remove_player' => 'gm',
     'make_gm' => 'gm', 'stop_gm' => 'gm', 'details' => 'gm', 'delete' => 'gm',
 ];
@@ -66,6 +67,8 @@ function campaign_action(int $userId, int $id, array $post, array $files = []): 
             'creature_remove' => remove_creature($campaign, $post),
             'map'             => save_map($campaign, $post, $files),
             'map_remove'      => remove_map($campaign),
+            'fog_on', 'fog_off' => set_fog($campaign, $action === 'fog_on'),
+            'fog_paint', 'fog_party', 'fog_clear', 'fog_cover' => change_fog($campaign, $action, $post),
             'invite'          => invite_player($campaign, $post),
             'allow', 'disallow' => set_gm_mode($campaign, $action === 'allow', $post),
             'remove_player'   => remove_player($campaign, $post),
@@ -792,7 +795,7 @@ function show_creature(array $campaign, bool $show, array $post): string
 {
     $f = posted_creature($campaign, $post);
     update_fighter($f, ['hidden' => (int) !$show]);
-    if ($show && $f['hidden']) {
+    if ($show && $f['hidden_by_gm'] && !in_fog($campaign['map'], $f['map_x'], $f['map_y'])) {
         add_campaign_log($campaign['id'], null, "{$f['name']} appears.");
     }
     return $show ? "Players can see {$f['name']}." : "{$f['name']} is hidden from players.";
@@ -822,18 +825,26 @@ function save_map(array $campaign, array $post, array $files): string
     }
     $image = file_get_contents($file['tmp_name']);
     $info = @getimagesizefromstring($image);
+    if ($info && $info['mime'] === 'image/jpeg') {
+        $image = upright_map($image, $info['mime']);
+        $info = getimagesizefromstring($image);
+    }
     if (!$info || !in_array($info['mime'], UPLOAD_TYPES, true)) {
         throw new InvalidArgumentException('Choose a JPEG, PNG or WebP picture.');
     }
     if (min($info[0], $info[1]) < 100 || max($info[0], $info[1]) > MAX_MAP_SIDE) {
         throw new InvalidArgumentException('Map pictures are 100 to ' . MAX_MAP_SIDE . ' pixels on each side.');
     }
+    $fog = isset($post['fog']);
+    if ($fog) {
+        require_fog($info['mime']);
+    }
     remove_map($campaign);
     query(
-        'INSERT INTO campaign_maps (campaign_id, mime_type, image, width, height, icon_size) VALUES (?, ?, ?, ?, ?, ?)',
-        [$campaign['id'], $info['mime'], $image, $info[0], $info[1], $size]
+        'INSERT INTO campaign_maps (campaign_id, mime_type, image, width, height, icon_size, fog) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [$campaign['id'], $info['mime'], $image, $info[0], $info[1], $size, (int) $fog]
     );
-    return 'The map is up. Everyone can place their icons.';
+    return $fog ? 'The map is up, covered in fog. Uncover where the party starts.' : 'The map is up. Everyone can place their icons.';
 }
 
 function remove_map(array $campaign): string
@@ -842,6 +853,67 @@ function remove_map(array $campaign): string
     query('UPDATE characters SET map_x = NULL, map_y = NULL WHERE campaign_id = ?', [$campaign['id']]);
     query('UPDATE campaign_creatures SET map_x = NULL, map_y = NULL WHERE campaign_id = ?', [$campaign['id']]);
     return 'The map is gone.';
+}
+
+// Fog of war. See fog.php.
+
+function require_fog(string $type): void
+{
+    if (!can_fog($type)) {
+        throw new InvalidArgumentException('Fog needs PHP’s gd extension with support for this kind of picture. Ask whoever runs this server to turn it on.');
+    }
+}
+
+/** Turning it off keeps what was explored, for when it's turned on again. */
+function set_fog(array $campaign, bool $on): string
+{
+    if ($campaign['map'] === null) {
+        throw new InvalidArgumentException('There’s no map.');
+    }
+    if ($on) {
+        require_fog($campaign['map']['mime_type']);
+    }
+    query('UPDATE campaign_maps SET fog = ? WHERE id = ?', [(int) $on, $campaign['map']['id']]);
+    return $on ? 'Fog is on. Players only see what you uncover.' : 'Fog is off. Players see the whole map.';
+}
+
+/** Cover or uncover part of the map, or all of it. */
+function change_fog(array $campaign, string $action, array $post): string
+{
+    $map = $campaign['map'];
+    if ($map === null || !$map['fog'] || (int) input('map', $post) !== $map['id']) {
+        throw new InvalidArgumentException('The map has changed. Try again on the new one.');
+    }
+    $cells = fog_cells($map);
+    $all = range(0, strlen($cells) - 1);
+    [$changed, $to, $message] = match ($action) {
+        'fog_clear' => [$all, '1', 'The whole map is uncovered.'],
+        'fog_cover' => [$all, '0', 'The whole map is covered.'],
+        'fog_party' => [cells_around_party($campaign, $post), '1', 'Uncovered around the party.'],
+        'fog_paint' => [
+            array_filter(array_map('intval', explode(',', input('cells', $post))), fn($cell) => isset($cells[$cell]) && $cell >= 0),
+            input('to', $post) === 'cover' ? '0' : '1',
+            '', // it shows on the map already
+        ],
+    };
+    foreach ($changed as $cell) {
+        $cells[$cell] = $to;
+    }
+    query('UPDATE campaign_maps SET explored = ?, fogged_image = NULL WHERE id = ?', [$cells, $map['id']]);
+    return $message;
+}
+
+function cells_around_party(array $campaign, array $post): array
+{
+    $radius = (int) input('brush', $post);
+    if (!isset(FOG_BRUSHES[$radius])) {
+        throw new InvalidArgumentException('Choose a small, medium or large brush.');
+    }
+    $placed = array_filter($campaign['characters'], fn($c) => $c['map_x'] !== null);
+    if (!$placed) {
+        throw new InvalidArgumentException('No characters are on the map yet.');
+    }
+    return array_merge(...array_values(array_map(fn($c) => cells_around($campaign['map'], $c['map_x'], $c['map_y'], $radius), $placed)));
 }
 
 function move_icon(array $campaign, array $post): string

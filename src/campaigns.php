@@ -68,7 +68,7 @@ function find_campaign(int $userId, int $id, bool $lock = false): ?array
     }
     $g['characters'] = campaign_characters($id);
     $g['creatures'] = query('SELECT * FROM campaign_creatures WHERE campaign_id = ? ORDER BY id', [$id])->fetchAll();
-    $g['map'] = query('SELECT id, width, height, icon_size FROM campaign_maps WHERE campaign_id = ?', [$id])->fetch() ?: null;
+    $g['map'] = query('SELECT id, mime_type, width, height, icon_size, fog, explored FROM campaign_maps WHERE campaign_id = ?', [$id])->fetch() ?: null;
     if ($g['map'] !== null) { // there used to be a smaller and a bigger size
         $g['map']['icon_size'] = max(min(array_keys(TOKEN_SIZES)), min(max(array_keys(TOKEN_SIZES)), $g['map']['icon_size']));
     }
@@ -112,7 +112,9 @@ function campaign_fighters(array $campaign): array
             $fighters[$kind . $row['id']] = [
                 'key' => $kind . $row['id'], 'is_character' => $isCharacter,
                 'bonus' => $isCharacter ? derived_stats($row)['initiative'] : $row['initiative_bonus'],
-                'hidden' => !$isCharacter && $row['hidden'] === 1,
+                // Players see neither the creatures a GM hides nor those standing in the fog.
+                'hidden' => !$isCharacter && ($row['hidden'] === 1 || in_fog($campaign['map'], $row['map_x'], $row['map_y'])),
+                'hidden_by_gm' => !$isCharacter && $row['hidden'] === 1,
                 'mine' => $isCharacter && $row['user_id'] === $campaign['user_id'],
             ] + $row;
         }
@@ -239,8 +241,8 @@ function campaign_picture_owner(int $userId, int $campaignId, int $pictureId): i
     if ($campaign === null || !$campaign['joined']) {
         return 0;
     }
-    foreach ($campaign['creatures'] as $creature) {
-        if ($creature['portrait'] === "upload-$pictureId" && ($campaign['gm_mode'] || !$creature['hidden'])) {
+    foreach ($campaign['fighters'] as $creature) {
+        if (!$creature['is_character'] && $creature['portrait'] === "upload-$pictureId" && ($campaign['gm_mode'] || !$creature['hidden'])) {
             return (int) query('SELECT user_id FROM portrait_uploads WHERE id = ?', [$pictureId])->fetchColumn();
         }
     }
@@ -252,12 +254,24 @@ function campaign_picture_owner(int $userId, int $campaignId, int $pictureId): i
     return 0;
 }
 
-/** The map picture as [mime type, image], or null if this user isn't in its campaign. */
-function find_map_picture(int $userId, int $mapId): ?array
+/**
+ * The map picture as [mime type, image, fog version], or null if this user isn't in its campaign.
+ * Only GM mode gets the whole picture while there's fog. The version is empty for a whole picture.
+ */
+function find_map_picture(int $userId, int $mapId, bool $forGm): ?array
 {
-    return query(
-        'SELECT p.mime_type, p.image FROM campaign_maps p
-         JOIN campaign_members m ON m.campaign_id = p.campaign_id AND m.user_id = ? AND m.joined = 1 WHERE p.id = ?',
-        [$userId, $mapId]
-    )->fetch(PDO::FETCH_NUM) ?: null;
+    $map = query('SELECT * FROM campaign_maps WHERE id = ?', [$mapId])->fetch();
+    $campaign = $map ? find_campaign($userId, $map['campaign_id']) : null;
+    if ($campaign === null || !$campaign['joined']) {
+        return null;
+    }
+    if (!$map['fog'] || ($forGm && $campaign['gm_mode'])) {
+        return [$map['mime_type'], $map['image'], ''];
+    }
+    if ($map['fogged_image'] === null) {
+        $map['fogged_image'] = paint_fog($map['image'], $map);
+        // Not if the fog has changed since.
+        query('UPDATE campaign_maps SET fogged_image = ? WHERE id = ? AND explored = ?', [$map['fogged_image'], $mapId, $map['explored']]);
+    }
+    return ['image/jpeg', $map['fogged_image'], fog_version($map)];
 }

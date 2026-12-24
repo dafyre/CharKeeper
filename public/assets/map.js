@@ -47,7 +47,7 @@ async function dropIcon(icon, point, before) {
 
 live.addEventListener('pointerdown', (event) => {
   const icon = event.target.closest('.icon.movable');
-  if (!icon || placing || drag || event.button !== 0) return;
+  if (!icon || placing || brush || drag || event.button !== 0) return;
   const at = mapPoint(event);
   const before = iconPlace(icon);
   drag = { icon, pointer: event.pointerId, offsetX: before.x - at.x, offsetY: before.y - at.y, before, point: before, moved: false };
@@ -111,6 +111,7 @@ live.addEventListener('click', async (event) => {
       return;
     }
     placing = placing === button.dataset.who ? '' : button.dataset.who;
+    if (placing) chooseBrush('');
     showPlacing();
     return;
   }
@@ -133,6 +134,112 @@ document.addEventListener('live-redrawn', () => {
   if (placing && !live.querySelector(`button.place[data-who="${placing}"]`)) placing = '';
   showPlacing();
 });
+
+// Fog of war. In GM mode, choose Uncover or Cover, then draw on the map.
+let brush = '';      // 'uncover', 'cover', or '' while icons can be moved
+let stroke = null;   // { pointer, last, cells, map }
+
+live.addEventListener('click', (event) => {
+  const button = event.target.closest('button.fog-brush');
+  if (!button) return;
+  chooseBrush(brush === button.dataset.brush ? '' : button.dataset.brush);
+  if (!brush) {
+    showLiveStatus('You can move icons again.', false);
+    return;
+  }
+  placing = '';
+  showPlacing();
+  showLiveStatus(`Draw on the map to ${brush} it. Press ${button.textContent} again when you’re done.`, false);
+});
+
+function chooseBrush(name) {
+  brush = name;
+  showBrush();
+}
+
+function showBrush() {
+  if (getMap()) getMap().classList.toggle('painting', brush !== '');
+  for (const button of live.querySelectorAll('button.fog-brush')) button.setAttribute('aria-pressed', button.dataset.brush === brush);
+}
+document.addEventListener('live-redrawn', () => {
+  if (brush && !document.getElementById('fog')) brush = '';
+  showBrush();
+});
+
+/** Cover or uncover the cells under the brush, all the way from the last place to this one. */
+function paint(event) {
+  const fog = document.getElementById('fog');
+  const columns = Number(fog.dataset.columns);
+  const rows = Number(fog.dataset.rows);
+  const { width, height } = getMap().viewBox.baseVal;
+  const point = mapPoint(event);
+  const to = { x: point.x / width * columns, y: point.y / height * rows };
+  const from = stroke.last || to;
+  stroke.last = to;
+  const radius = Number(live.querySelector('.fog-tools [name="brush"]').value);
+  const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / (radius / 2)));
+  const cells = [...fog.dataset.cells];
+  for (let step = 0; step <= steps; step += 1) {
+    const x = from.x + (to.x - from.x) * step / steps;
+    const y = from.y + (to.y - from.y) * step / steps;
+    for (let row = Math.max(0, Math.floor(y - radius)); row < Math.min(rows, y + radius); row += 1) {
+      for (let column = Math.max(0, Math.floor(x - radius)); column < Math.min(columns, x + radius); column += 1) {
+        const inside = Math.hypot(column + 0.5 - x, row + 0.5 - y) <= radius || (column === Math.floor(x) && row === Math.floor(y));
+        if (!inside) continue;
+        cells[row * columns + column] = brush === 'cover' ? '0' : '1';
+        stroke.cells.add(row * columns + column);
+      }
+    }
+  }
+  fog.dataset.cells = cells.join('');
+  drawFog(fog, columns);
+}
+
+/** The same path as fog_path() in fog.php. */
+function drawFog(fog, columns) {
+  let path = '';
+  for (let row = 0; row * columns < fog.dataset.cells.length; row += 1) {
+    for (const run of fog.dataset.cells.slice(row * columns, (row + 1) * columns).matchAll(/0+/g)) {
+      path += `M${run.index} ${row}h${run[0].length}v1h-${run[0].length}z`;
+    }
+  }
+  fog.setAttribute('d', path);
+}
+
+live.addEventListener('pointerdown', (event) => {
+  if (!brush || stroke || event.button !== 0 || !event.target.closest('#map')) return;
+  event.preventDefault();
+  stroke = { pointer: event.pointerId, last: null, cells: new Set() };
+  holding = true;
+  getMap().setPointerCapture(event.pointerId);
+  paint(event);
+});
+live.addEventListener('pointermove', (event) => {
+  if (stroke && event.pointerId === stroke.pointer) paint(event);
+});
+
+let strokesLeft = 0;
+let saving = Promise.resolve(); // one stroke at a time, so quick ones all count
+function endStroke(event) {
+  if (!stroke || event.pointerId !== stroke.pointer) return;
+  const form = live.querySelector('form[data-key="fog"]');
+  const data = new FormData(form);
+  data.set('do', 'fog_paint');
+  data.set('to', brush);
+  data.set('cells', [...stroke.cells].join(','));
+  stroke = null;
+  strokesLeft += 1;
+  saving = saving.then(async () => {
+    strokesLeft -= 1;
+    // The page stays as drawn until the last stroke is saved. Then it shows what the server has.
+    if (!strokesLeft && !stroke) holding = false;
+    if (await sendForm(form, data)) return;
+    live.dataset.version = ''; // not saved, so draw it again as it was
+    refresh();
+  });
+}
+live.addEventListener('pointerup', endStroke);
+live.addEventListener('pointercancel', endStroke);
 
 // Uploading a map
 const mapForm = document.getElementById('map-form');

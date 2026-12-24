@@ -15,6 +15,7 @@ require __DIR__ . '/rolls.php';
 require __DIR__ . '/encounters.php';
 require __DIR__ . '/challenges.php';
 require __DIR__ . '/campaigns.php';
+require __DIR__ . '/fog.php';
 require __DIR__ . '/campaign_actions.php';
 require __DIR__ . '/upgrade.php';
 

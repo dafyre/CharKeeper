@@ -8,13 +8,13 @@ A web app for keeping track of fifth edition D&D characters. Plain PHP, HTML, CS
 - **Play controls.** Damage, healing, temporary hit points, hit dice, death saves, spell slots, coins and long rests, all from the sheet.
 - **Roll log.** Record attack rolls, damage, saving throws and death saves. Type in what your own dice show, or let CharKeeper roll.
 - **Encounters.** Challenge another player and fight it out turn by turn, each on your own device with your own account, with a chat beside the fight. Or play both sides with two of your own characters. The fight ends when one drops to 0 hit points. Attacks, spells and spell slots come from their sheets, and the sheets themselves don't change.
-- **Campaigns.** Run a story with other players. Each character joins as a copy, so one character can be in several stories. GM mode opens in its own browser tab, with turn order, hit points, creatures, notes and dice. Players move their icons on a map uploaded in GM mode.
+- **Campaigns.** Run a story with other players. Each character joins as a copy, so one character can be in several stories. GM mode opens in its own browser tab, with turn order, hit points, creatures, notes and dice. Players move their icons on a map uploaded in GM mode, which can have fog of war over the parts they haven't explored.
 - **Creatures.** Make monsters the way you make characters, with ability scores, attacks, spells and a picture, and use them in any campaign you run.
 - **Everything else.** Attacks, spells, inventory, features and notes.
 
 ## Set up
 
-You need PHP 8.1 or newer with the `pdo_mysql` and `mbstring` extensions, and MySQL 8 or MariaDB.
+You need PHP 8.1 or newer with the `pdo_mysql` and `mbstring` extensions, and MySQL 8 or MariaDB. Fog of war on campaign maps also needs the `gd` extension, and everything else works without it.
 
 1. Create a database and a user for it. In the `mysql` client:
 
@@ -73,7 +73,7 @@ Whoever starts a campaign picks one of their characters to be its GM, and a camp
 | See the scene, party, map and table log, send messages, roll dice | Yes | Yes | Yes |
 | Attack and cast spells in a fight | On their turn | For whoever's turn it is | For whoever's turn it is |
 | Move icons on the map | Their own, on their turn | Any | Any |
-| Upload or remove the map, run fights, give rewards, change hit points, add creatures, write the scene and GM notes | | Yes | Yes |
+| Upload or remove the map, change its fog, run fights, give rewards, change hit points, add creatures, write the scene and GM notes | | Yes | Yes |
 | Invite and remove players, choose who has GM mode or is a GM | | | Yes |
 
 A player can put their icon on the map at any time. While a fight is on, they can then move it only on their own turn. Without a fight there are no turns, so they can move it freely. CharKeeper doesn't measure distances.
@@ -87,6 +87,8 @@ When a fight ends, the GM can give experience, coins and items to the characters
 Creatures can be hidden, which keeps them out of everything players see.
 
 Maps are JPEG, PNG or WebP pictures. The browser shrinks big ones to fit in 2 MB. A new map replaces the old one. Each map has its own token size, small, medium or large, chosen when it's uploaded or later in GM mode.
+
+A map can have fog of war. It's off until someone in GM mode turns it on, or ticks "Start covered in fog" when uploading the map. They then draw on the map to uncover or cover parts of it, or uncover the area around the party with one button. GM mode always shows the whole map, with the fog as a shade. Players get a picture with the covered parts painted over, so opening the picture itself doesn't show more. Creatures standing in the fog are hidden from players, just like ones the GM hides. Player characters always show. Creatures that aren't on the map aren't in the fog, so hide those until you place them.
 
 When someone leaves, or a campaign is deleted, its characters move to their players' own lists with everything they gained.
 

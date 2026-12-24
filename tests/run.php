@@ -7,6 +7,7 @@ require dirname(__DIR__) . '/src/rules.php';
 require dirname(__DIR__) . '/src/encounters.php';
 require dirname(__DIR__) . '/src/portraits.php';
 require dirname(__DIR__) . '/src/campaigns.php';
+require dirname(__DIR__) . '/src/fog.php';
 
 $failures = 0;
 function check(string $what, mixed $actual, mixed $expected): void
@@ -132,6 +133,27 @@ check('who survived a fight', array_keys(fight_survivors([
 
 check('coins split with some left over', split_coins(8, 3), [3, 3, 2]);
 check('fewer coins than people', split_coins(1, 3), [1, 0, 0]);
+
+$foggy = ['width' => 960, 'height' => 480, 'fog' => 1, 'explored' => ''];
+check('fog grid follows the shape of the map', fog_grid(960, 480), [48, 24]);
+check('a new map is covered', in_fog($foggy, 0, 0), true);
+check('an icon off the map is not in the fog', in_fog($foggy, null, null), false);
+check('no fog when it is off', in_fog(['fog' => 0] + $foggy, 0, 0), false);
+$cells = str_repeat('0', 48 * 24);
+$cells[48 * 24 - 1] = '1';
+check('the last cell is the far corner', in_fog(['explored' => $cells] + $foggy, MAP_UNITS, MAP_UNITS), false);
+check('and the one beside it is covered', in_fog(['explored' => $cells] + $foggy, MAP_UNITS - 300, MAP_UNITS), true);
+check('fog drawn in runs', fog_path(['width' => 100, 'height' => 1, 'explored' => '1' . str_repeat('0', 46) . '1', 'fog' => 1]), 'M1 0h46v1h-46z');
+check('brush covers a circle', count(cells_around($foggy, 5000, 5000, 1)), 4);
+if (can_fog('image/png')) {
+    $picture = imagecreatetruecolor(960, 480);
+    imagefill($picture, 0, 0, imagecolorallocate($picture, 255, 0, 0));
+    ob_start();
+    imagepng($picture);
+    $painted = imagecreatefromstring(paint_fog(ob_get_clean(), ['explored' => $cells] + $foggy));
+    check('covered part of the picture is gone', imagecolorat($painted, 100, 100) >> 16 < 60, true);
+    check('explored part of the picture is there', imagecolorat($painted, 950, 470) >> 16 > 200, true);
+}
 
 $portraits = array_merge(...array_values(PORTRAITS));
 $files = array_map(fn($file) => basename($file, '.webp'), glob(dirname(__DIR__) . '/public/assets/portraits/*.webp'));

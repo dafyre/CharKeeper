@@ -51,6 +51,11 @@ function redrawLive(reply) {
   // Keep the loaded map picture, so it doesn't flicker.
   const mapNow = document.getElementById('map-image');
   if (mapBefore && mapNow && mapBefore.getAttribute('href') === mapNow.getAttribute('href')) mapNow.replaceWith(mapBefore);
+  else if (mapBefore && mapNow) { // the fog changed: show the old picture until the new one is here
+    mapBefore.removeAttribute('id');
+    mapNow.before(mapBefore);
+    for (const done of ['load', 'error']) mapNow.addEventListener(done, () => mapBefore.remove(), { once: true });
+  }
   live.dataset.version = reply.version;
   document.title = reply.title;
   for (const key of opened) {

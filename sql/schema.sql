@@ -299,6 +299,9 @@ CREATE TABLE campaign_maps (
     width       SMALLINT UNSIGNED NOT NULL,
     height      SMALLINT UNSIGNED NOT NULL,
     icon_size   TINYINT UNSIGNED  NOT NULL DEFAULT 6,
+    fog         TINYINT UNSIGNED  NOT NULL DEFAULT 0,
+    explored    VARCHAR(2304) CHARACTER SET ascii NOT NULL DEFAULT '', -- 1 for each cell players can see. See src/fog.php.
+    fogged_image MEDIUMBLOB       NULL, -- what players see, kept until the fog changes
     FOREIGN KEY (campaign_id) REFERENCES campaigns (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

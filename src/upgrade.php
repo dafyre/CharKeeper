@@ -6,7 +6,7 @@ declare(strict_types=1);
 // SCHEMA_VERSION to N. Upgrades must be safe to run twice: use IF NOT EXISTS for
 // tables, and one ALTER TABLE per table for columns (a repeat is skipped).
 
-const SCHEMA_VERSION = 10;
+const SCHEMA_VERSION = 11;
 
 /** Split an .sql file into statements. Our files have no semicolons inside a statement. */
 function sql_statements(string $file): array

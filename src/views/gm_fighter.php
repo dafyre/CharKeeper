@@ -9,7 +9,7 @@ $who = '<input type="hidden" name="who" value="' . $key . '">';
     <?php if (($picture = campaign_portrait_url($f, $id)) !== null) echo portrait_img($picture, $f['name']) ?>
     <div class="gm-name">
       <b><?= e($f['name']) ?></b>
-      <?php if ($f['is_character']): ?><span class="muted"><?= e($f['username']) ?></span><?php if ($f['is_gm']): ?> <span class="tag">GM</span><?php endif ?><?php elseif ($f['hidden']): ?><span class="tag">Hidden</span><?php endif ?>
+      <?php if ($f['is_character']): ?><span class="muted"><?= e($f['username']) ?></span><?php if ($f['is_gm']): ?> <span class="tag">GM</span><?php endif ?><?php elseif ($f['hidden']): ?><span class="tag"><?= $f['hidden_by_gm'] ? 'Hidden' : 'In the fog' ?></span><?php endif ?>
       <span class="muted">AC <b><?= e($f['armor_class']) ?></b></span>
     </div>
     <div class="gm-hp"><b><?= e($f['current_hp']) ?></b> / <?= e($f['max_hp']) ?><?= $f['temp_hp'] ? ' + ' . e($f['temp_hp']) : '' ?> HP
@@ -56,7 +56,7 @@ $who = '<input type="hidden" name="who" value="' . $key . '">';
       <?= $who ?>
       <?php if ($f['map_x'] !== null): ?><button name="do" value="off_map">Take off the map</button><?php endif ?>
       <?php if (!$f['is_character']): ?>
-      <button name="do" value="<?= $f['hidden'] ? 'creature_show' : 'creature_hide' ?>"><?= $f['hidden'] ? 'Show to players' : 'Hide from players' ?></button>
+      <button name="do" value="<?= $f['hidden_by_gm'] ? 'creature_show' : 'creature_hide' ?>"><?= $f['hidden_by_gm'] ? 'Show to players' : 'Hide from players' ?></button>
       <button name="do" value="creature_rest">Restore HP<?= $f['sheet'] === null ? '' : ' and slots' ?></button>
       <button name="do" value="creature_remove">Remove</button>
       <?php elseif ($campaign['is_gm']): ?>

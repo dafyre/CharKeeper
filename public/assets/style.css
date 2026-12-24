@@ -232,7 +232,8 @@ summary { min-height: 2.75rem; line-height: 2.75rem; color: var(--accent); font-
 .turn-bar:has(details[open]) { position: static; }
 .turn-bar h2 { margin: 0; overflow-wrap: anywhere; }
 .turn-bar details { flex: 1; }
-.turn-bar .end-fight { flex-basis: 100%; }
+.turn-bar .end-fight { flex: 0 1 auto; }
+.turn-bar .end-fight[open] { flex-basis: 100%; }
 .end-fight fieldset { border: 0; margin: 0 0 1rem; padding: 0; }
 .survivors legend { padding: 0; margin-bottom: .25rem; }
 .survivors { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
@@ -274,7 +275,11 @@ main:has(.map-panel) > #live-status:not(:empty) { position: fixed; top: auto; bo
 .map-panel > :not(svg) { padding-inline: 1rem; }
 #map { display: block; width: 100%; height: auto; background: var(--sunk); }
 #map.tall { max-height: 95vh; }
-#map.placing { cursor: crosshair; }
+#map.placing, #map.painting { cursor: crosshair; }
+#map.painting { touch-action: none; }
+#map.painting .icon { pointer-events: none; }
+.fog-tools { margin-bottom: .75rem; }
+#fog { fill: #1c2226; fill-opacity: .6; pointer-events: none; shape-rendering: crispEdges; }
 .icon-back { fill: var(--portrait); }
 .icon-ring { fill: none; stroke: #ffffff; }
 .icon.creature .icon-back { fill: #7c2230; }
