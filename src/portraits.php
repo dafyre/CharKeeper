@@ -9,6 +9,11 @@ declare(strict_types=1);
 // here and in the README's credits. Only use art whose license lets you share it.
 // Keys are saved with characters, so don't rename or reuse them.
 
+const PORTRAIT_SIZE = 320; // width and height in pixels: the most for built-in portraits, exactly this for uploads
+const MAX_UPLOADS = 50;    // pictures one person can keep
+const MAX_UPLOAD_BYTES = 512 * 1024;
+const UPLOAD_TYPES = ['image/webp', 'image/png', 'image/jpeg'];
+
 const PORTRAIT_LICENSES = [
     'GPL-2.0-or-later' => ['GPL 2 or later', 'assets/portraits/COPYING.txt'],
     'CC-BY-SA-4.0'     => ['CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'],
@@ -257,11 +262,87 @@ function find_portrait(string $key): ?array
     return null;
 }
 
+/** Where a saved portrait's image is, or null if there is none, or it has been removed. */
+function portrait_url(string $key): ?string
+{
+    if (find_portrait($key) !== null) {
+        return "assets/portraits/$key.webp";
+    }
+    $id = array_search($key, uploaded_portraits(), true);
+    return $id === false ? null : "portrait.php?id=$id";
+}
+
+/** The signed-in user's own pictures, newest first, as id => key. */
+function uploaded_portraits(bool $refresh = false): array
+{
+    static $keys = null;
+    if ($keys === null || $refresh) {
+        $user = current_user();
+        $ids = $user ? query('SELECT id FROM portrait_uploads WHERE user_id = ? ORDER BY id DESC', [$user['id']])->fetchAll(PDO::FETCH_COLUMN) : [];
+        $keys = [];
+        foreach ($ids as $id) {
+            $keys[(int) $id] = "upload-$id";
+        }
+    }
+    return $keys;
+}
+
+/**
+ * Keep the picture sent with the edit form. Returns its key, or null if none was sent.
+ * edit.js has already cropped it to size, so anything else is refused, not resized.
+ */
+function save_uploaded_portrait(int $userId, array $files, array &$errors): ?string
+{
+    $file = $files['picture'] ?? null;
+    $status = $file['error'] ?? UPLOAD_ERR_NO_FILE;
+    if ($status === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+    if ($status !== UPLOAD_ERR_OK || $file['size'] > MAX_UPLOAD_BYTES) {
+        $errors[] = 'The picture didn’t upload. Choose it again under Portrait.';
+        return null;
+    }
+    $image = file_get_contents($file['tmp_name']);
+    $problem = picture_problem($image);
+    if ($problem === null && count(uploaded_portraits()) >= MAX_UPLOADS) {
+        $problem = 'You can keep ' . MAX_UPLOADS . ' pictures of your own. Remove one you don’t need first.';
+    }
+    if ($problem !== null) {
+        $errors[] = $problem;
+        return null;
+    }
+    query('INSERT INTO portrait_uploads (user_id, mime_type, image) VALUES (?, ?, ?)', [$userId, getimagesizefromstring($image)['mime'], $image]);
+    $id = (int) db()->lastInsertId();
+    return uploaded_portraits(true)[$id];
+}
+
+function picture_problem(string $image): ?string
+{
+    $info = @getimagesizefromstring($image);
+    if (!$info || !in_array($info['mime'], UPLOAD_TYPES, true)) {
+        return 'Choose a JPEG, PNG or WebP picture.';
+    }
+    if ($info[0] !== PORTRAIT_SIZE || $info[1] !== PORTRAIT_SIZE) {
+        return 'Portraits are ' . PORTRAIT_SIZE . ' by ' . PORTRAIT_SIZE . ' pixels. Turn on JavaScript to crop a picture here, or crop it first.';
+    }
+    return null;
+}
+
+/** Remove some of a user's own pictures. Characters that used them go back to their initial. */
+function remove_uploaded_portraits(int $userId, array $keys): void
+{
+    foreach (array_intersect(uploaded_portraits(), $keys) as $id => $key) {
+        query("UPDATE characters SET portrait = '' WHERE user_id = ? AND portrait = ?", [$userId, $key]);
+        query('DELETE FROM portrait_uploads WHERE id = ? AND user_id = ?', [$id, $userId]);
+    }
+}
+
 /** A character's portrait, or their initial if they don't have one. Decorative: the name is always beside it. */
 function portrait_html(string $key, string $name): string
 {
-    if (find_portrait($key) === null) {
+    $url = portrait_url($key);
+    if ($url === null) {
         return '<span class="portrait" aria-hidden="true">' . e(mb_strtoupper(mb_substr($name, 0, 1))) . '</span>';
     }
-    return '<img class="portrait" src="assets/portraits/' . e($key) . '.webp" alt="" width="320" height="320">';
+    return '<img class="portrait" src="' . e($url) . '" alt="" width="320" height="320">';
 }

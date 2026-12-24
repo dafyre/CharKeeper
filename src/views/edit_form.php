@@ -60,7 +60,7 @@ $repeater = function (string $key, string $singular, callable $drawRow, array $b
 </div>
 <?php endif ?>
 
-<form method="post" id="edit-form" class="edit" data-new="<?= $id === null ? '1' : '' ?>">
+<form method="post" enctype="multipart/form-data" id="edit-form" class="edit" data-new="<?= $id === null ? '1' : '' ?>">
   <?= csrf_field() ?>
 
   <fieldset class="panel">
@@ -79,11 +79,39 @@ $repeater = function (string $key, string $singular, callable $drawRow, array $b
 
   <fieldset class="panel">
     <legend>Portrait</legend>
-    <?php $current = find_portrait($c['portrait']) ?>
-    <p id="portrait-now"><?= $current ? e($current['label']) : 'No portrait' ?></p>
+    <?php $current = portrait_url($c['portrait']) !== null ?>
+    <p id="portrait-now"><?= $current ? e(find_portrait($c['portrait'])['label'] ?? 'Your own picture') : 'No portrait' ?></p>
+    <div class="upload" data-size="<?= PORTRAIT_SIZE ?>">
+      <label>Use your own picture<input type="file" name="picture" accept="image/jpeg,image/png,image/webp"></label>
+      <p class="error" role="alert" hidden></p>
+      <div class="cropper" hidden>
+        <canvas width="<?= PORTRAIT_SIZE ?>" height="<?= PORTRAIT_SIZE ?>" class="portrait" tabindex="0" role="img" aria-label="Your picture as it will be cropped. Use the arrow keys to move it."></canvas>
+        <div>
+          <label>Zoom<input type="range" min="1" max="5" step="0.05" value="1"></label>
+          <p class="muted">Drag the picture to choose what shows. It’s saved at <?= PORTRAIT_SIZE ?> by <?= PORTRAIT_SIZE ?> pixels.</p>
+          <button type="button">Don’t use this picture</button>
+        </div>
+      </div>
+    </div>
     <details class="portraits">
       <summary>Choose a portrait</summary>
       <label class="check"><input type="radio" name="portrait" value="" data-label="No portrait"<?= $current ? '' : ' checked' ?>> No portrait</label>
+      <?php if ($pictures): ?>
+      <h3>Your pictures</h3>
+      <div class="portrait-grid">
+        <?php foreach (array_values($pictures) as $i => $key): $label = 'Your picture ' . (count($pictures) - $i); ?>
+        <div>
+          <label>
+            <input class="sr" type="radio" name="portrait" value="<?= e($key) ?>" data-label="<?= $label ?>"<?= $key === $c['portrait'] ? ' checked' : '' ?>>
+            <img class="portrait" src="<?= e(portrait_url($key)) ?>" alt="" width="320" height="320" loading="lazy">
+            <?= $label ?>
+          </label>
+          <label class="check"><input type="checkbox" name="remove_pictures[]" value="<?= e($key) ?>"<?= in_array($key, $removed, true) ? ' checked' : '' ?>>Remove<span class="sr"> <?= $label ?></span></label>
+        </div>
+        <?php endforeach ?>
+      </div>
+      <p class="muted">Pictures ticked “Remove” are deleted when you save, from every character that uses them.</p>
+      <?php endif ?>
       <?php foreach (PORTRAITS as $group => $portraits): ?>
       <h3><?= e($group) ?></h3>
       <div class="portrait-grid">

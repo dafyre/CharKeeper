@@ -13,11 +13,18 @@ $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_valid_post();
     [$c, $errors] = read_character_form($_POST);
+    // Kept even if something else needs fixing, so it doesn't have to be chosen and cropped again.
+    $c['portrait'] = save_uploaded_portrait((int) $user['id'], $_FILES, $errors) ?? $c['portrait'];
+    $removed = is_array($_POST['remove_pictures'] ?? null) ? array_filter($_POST['remove_pictures'], 'is_string') : [];
     if (!$errors) {
+        if (in_array($c['portrait'], $removed, true)) {
+            $c['portrait'] = '';
+        }
         $savedId = save_character((int) $user['id'], $id, $c);
         if ($savedId === null) {
             fail(404, 'Character not found', 'It may have been deleted while you were editing.');
         }
+        remove_uploaded_portraits((int) $user['id'], $removed);
         flash($c['name'] . ' saved.');
         redirect("character.php?id=$savedId");
     }
@@ -31,6 +38,8 @@ foreach (['full', 'half', 'pact'] as $progression) {
     }
 }
 
+$pictures = uploaded_portraits();
+$removed ??= [];
 $title = $id === null ? 'New character' : 'Edit character';
 page_top($title, $user, ['edit.js']);
 require dirname(__DIR__) . '/src/views/edit_form.php';

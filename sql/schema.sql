@@ -34,7 +34,7 @@ CREATE TABLE characters (
     subclass         VARCHAR(60)       NOT NULL DEFAULT '',
     background       VARCHAR(60)       NOT NULL DEFAULT '',
     alignment        VARCHAR(30)       NOT NULL DEFAULT '',
-    portrait         VARCHAR(40)       NOT NULL DEFAULT '', -- a key from src/portraits.php
+    portrait         VARCHAR(40)       NOT NULL DEFAULT '', -- see portrait_url() in src/portraits.php
     level            TINYINT UNSIGNED  NOT NULL DEFAULT 1,
     xp               INT UNSIGNED      NOT NULL DEFAULT 0,
 
@@ -177,6 +177,16 @@ CREATE TABLE encounter_events (
     state        TEXT         NOT NULL,
     KEY (encounter_id, id),
     FOREIGN KEY (encounter_id) REFERENCES encounters (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Pictures people uploaded. characters.portrait refers to them as 'upload-ID'.
+CREATE TABLE portrait_uploads (
+    id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id    INT UNSIGNED NOT NULL,
+    mime_type  VARCHAR(20)  NOT NULL,
+    image      MEDIUMBLOB   NOT NULL,
+    created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Which version of these tables this database has. See src/upgrade.php.

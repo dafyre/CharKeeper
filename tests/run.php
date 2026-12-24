@@ -114,6 +114,16 @@ foreach ($portraits as $key => $portrait) {
     $row = preg_quote($portrait['author'], '/') . ' \\|[^\n]*\b' . preg_quote($portrait['label'], '/') . '\b[^\n]*\\| ' . preg_quote(PORTRAIT_LICENSES[$portrait['license']][0], '/');
     check("README credits $key", preg_match("/$row/u", $credits), 1);
 }
+$png = fn(int $width, int $height): string => "\x89PNG\r\n\x1a\n" . pack('NA4NNC5N', 13, 'IHDR', $width, $height, 8, 6, 0, 0, 0, 0);
+check('picture of the right size', picture_problem($png(320, 320)), null);
+check('picture that is too big', is_string(picture_problem($png(321, 320))), true);
+check('picture that is too small', is_string(picture_problem($png(320, 200))), true);
+check('not a picture', is_string(picture_problem('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320"/>')), true);
+$odd = array_filter($files, function (string $key): bool {
+    [$width, $height] = getimagesize(dirname(__DIR__) . "/public/assets/portraits/$key.webp");
+    return $width !== $height || $width > PORTRAIT_SIZE;
+});
+check('built-in portraits are square and no bigger than uploads', $odd, []);
 check('unknown portrait', find_portrait('../../config'), null);
 
 echo $failures ? "$failures failed.\n" : "All rules checks passed.\n";

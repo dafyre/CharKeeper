@@ -70,7 +70,125 @@ form.addEventListener('click', (event) => {
   }
 });
 
-form.addEventListener('submit', () => { changed = false; });
+// Your own picture: crop it to a square here, so only the finished portrait is uploaded.
+const upload = form.querySelector('.upload');
+const pictureInput = field('picture');
+const cropper = upload.querySelector('.cropper');
+const canvas = upload.querySelector('canvas');
+const zoom = upload.querySelector('input[type="range"]');
+const uploadError = upload.querySelector('.error');
+const size = Number(upload.dataset.size);
+let picture = null; // the chosen picture, and the top left corner of the part that shows
+let radioBefore = null;
+
+const shownSide = () => Math.min(picture.image.width, picture.image.height) / Number(zoom.value);
+const drawPicture = () => {
+  const side = shownSide();
+  picture.side = side;
+  picture.x = Math.min(picture.image.width - side, Math.max(0, picture.x));
+  picture.y = Math.min(picture.image.height - side, Math.max(0, picture.y));
+  const context = canvas.getContext('2d');
+  context.imageSmoothingQuality = 'high';
+  context.clearRect(0, 0, size, size);
+  context.drawImage(picture.image, picture.x, picture.y, side, side, 0, 0, size, size);
+};
+const movePicture = (dx, dy) => {
+  picture.x += dx;
+  picture.y += dy;
+  drawPicture();
+};
+const dropPicture = () => {
+  picture = null;
+  pictureInput.value = '';
+  cropper.hidden = true;
+};
+const usePicture = async () => {
+  const file = pictureInput.files[0];
+  uploadError.hidden = true;
+  if (!file) {
+    if (picture) restoreRadio();
+    dropPicture();
+    return;
+  }
+  let image;
+  try {
+    image = await createImageBitmap(file);
+  } catch {
+    if (pictureInput.files[0] !== file) return;
+    if (picture) restoreRadio();
+    dropPicture();
+    uploadError.textContent = 'That file can’t be opened as a picture. Try a JPEG, PNG or WebP.';
+    uploadError.hidden = false;
+    return;
+  }
+  if (pictureInput.files[0] !== file) return; // another one was chosen meanwhile
+  const checked = form.querySelector('input[name="portrait"]:checked');
+  if (checked) {
+    radioBefore = checked;
+    checked.checked = false;
+  }
+  zoom.value = 1;
+  const side = Math.min(image.width, image.height);
+  // Heads are usually near the top of a tall picture.
+  picture = { image, x: (image.width - side) / 2, y: (image.height - side) / 5 };
+  cropper.hidden = false;
+  document.getElementById('portrait-now').textContent = 'Your new picture';
+  drawPicture();
+};
+const restoreRadio = () => {
+  radioBefore.checked = true;
+  document.getElementById('portrait-now').textContent = radioBefore.dataset.label;
+};
+
+pictureInput.addEventListener('change', usePicture);
+zoom.addEventListener('input', () => {
+  const middle = { x: picture.x + picture.side / 2, y: picture.y + picture.side / 2 };
+  picture.x = middle.x - shownSide() / 2;
+  picture.y = middle.y - shownSide() / 2;
+  drawPicture();
+});
+let dragFrom = null;
+canvas.addEventListener('pointerdown', (event) => {
+  canvas.setPointerCapture(event.pointerId);
+  dragFrom = event;
+});
+canvas.addEventListener('pointermove', (event) => {
+  if (!canvas.hasPointerCapture(event.pointerId) || event.pointerId !== dragFrom.pointerId) return;
+  const scale = shownSide() / canvas.clientWidth;
+  movePicture((dragFrom.clientX - event.clientX) * scale, (dragFrom.clientY - event.clientY) * scale);
+  dragFrom = event;
+});
+canvas.addEventListener('keydown', (event) => {
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+  if (!step) return;
+  event.preventDefault();
+  movePicture(step[0] * shownSide() / 20, step[1] * shownSide() / 20);
+});
+cropper.querySelector('button').addEventListener('click', () => {
+  restoreRadio();
+  dropPicture();
+  pictureInput.focus();
+});
+form.addEventListener('change', (event) => {
+  if (event.target.name === 'portrait' && picture) dropPicture();
+});
+form.addEventListener('submit', (event) => {
+  if (!pictureInput.files.length) return;
+  if (!picture) { // still opening
+    event.preventDefault();
+    return;
+  }
+  const [header, data] = canvas.toDataURL('image/webp', 0.86).split(',');
+  const bytes = Uint8Array.from(atob(data), (character) => character.charCodeAt(0));
+  const files = new DataTransfer();
+  files.items.add(new File([bytes], 'portrait', { type: header.slice(5, header.indexOf(';')) }));
+  pictureInput.files = files.files;
+});
+if (pictureInput.files.length) usePicture(); // some browsers keep the file when the page reloads
+
+form.addEventListener('submit', (event) => {
+  if (!event.defaultPrevented) changed = false;
+});
 window.addEventListener('beforeunload', (event) => {
   if (changed) event.preventDefault();
 });

@@ -4,7 +4,7 @@ A web app for keeping track of fifth edition D&D characters. Plain PHP, HTML, CS
 
 - **Accounts.** Each person signs in and sees only their own characters.
 - **Character sheet.** Type in ability scores, level and proficiencies. Modifiers, saves, skills, initiative, passive Perception, attack bonuses and spell save DC are worked out for you.
-- **Portraits.** Pick from 54 fantasy portraits for each character. See [Portrait credits](#portrait-credits).
+- **Portraits.** Pick from 54 fantasy portraits for each character, or upload your own picture and crop it to 320 by 320 pixels. Uploads are kept in the database, and only you can see yours. See [Portrait credits](#portrait-credits).
 - **Play controls.** Damage, healing, temporary hit points, hit dice, death saves, spell slots, coins and long rests, all from the sheet.
 - **Roll log.** Record attack rolls, damage, saving throws and death saves. Type in what your own dice show, or let CharKeeper roll.
 - **Encounters.** Pick two of your characters and let them fight it out, turn by turn, until one drops to 0 hit points. Attacks, spells and spell slots come from their sheets, and the sheets themselves don't change.

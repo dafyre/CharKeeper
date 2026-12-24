@@ -124,7 +124,7 @@ function read_character_form(array $post): array
         $errors[] = 'Give your character a name.';
     }
     $portrait = input('portrait', $post);
-    $c['portrait'] = find_portrait($portrait) ? $portrait : '';
+    $c['portrait'] = portrait_url($portrait) !== null ? $portrait : '';
     foreach (LONG_FIELDS as $field => $label) {
         $c[$field] = read_text(input($field, $post), $label, MAX_TEXT, $errors);
     }
