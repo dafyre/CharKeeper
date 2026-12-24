@@ -15,6 +15,7 @@
 <header class="site">
   <a class="brand" href="index.php">CharKeeper</a>
 <?php if ($user): ?>
+  <nav><a href="index.php">Characters</a> <a href="encounters.php">Encounters</a></nav>
   <form method="post" action="logout.php">
     <?= csrf_field() ?>
     <span class="muted"><?= e($user['username']) ?></span>

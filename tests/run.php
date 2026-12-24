@@ -4,6 +4,7 @@ declare(strict_types=1);
 // Checks the game rules. Needs no database: php tests/run.php
 
 require dirname(__DIR__) . '/src/rules.php';
+require dirname(__DIR__) . '/src/encounters.php';
 
 $failures = 0;
 function check(string $what, mixed $actual, mixed $expected): void
@@ -77,6 +78,31 @@ check('critical doubles dice only', roll_dice('3d1+2', true), 8);
 check('long rest', array_values(long_rest($c)), [20, 20, 0, 0, 0, 0]);
 check('levelling up raises current HP', hp_after_max_change(15, 20, 27), 22);
 check('a lower maximum caps current HP', hp_after_max_change(20, 20, 12), 12);
+
+$roll = fn(int $natural, int $modifier): array => ['natural_roll' => $natural, 'modifier' => $modifier];
+check('higher initiative goes first', first_to_act([$roll(10, 1), $roll(9, 5)], [18, 10]), 1);
+check('Dexterity breaks a tie', first_to_act([$roll(10, 4), $roll(12, 2)], [18, 14]), 0);
+$side = ['current_hp' => 9, 'max_hp' => 9, 'temp_hp' => 0, 'slots' => [1 => ['total' => 2, 'used' => 2], 3 => ['total' => 1, 'used' => 0]]];
+$fight = ['round' => 1, 'turn' => 1, 'first' => 1, 'winner' => null, 'sides' => [$side, $side]];
+[, $fight] = next_turn($fight);
+check('same round for the second fighter', [$fight['round'], $fight['turn']], [1, 0]);
+[, $fight] = next_turn($fight);
+check('new round after both', [$fight['round'], $fight['turn']], [2, 1]);
+check('nobody has won yet', settle_winner($fight)['winner'], null);
+$fight['sides'][1]['current_hp'] = 0;
+check('last one standing wins', settle_winner($fight)['winner'], 0);
+[$spent, $level] = spend_slot($side, 1, null);
+check('lowest slot that is left', [$level, $spent['slots'][3]['used']], [3, 1]);
+check('cantrips are free', spend_slot($side, 0, null), [$side, null]);
+check('no slots on the sheet', spend_slot(['slots' => []], 3, null)[1], null);
+foreach (['used up' => [1, 1], 'too low' => [3, 1], 'none high enough' => [4, null]] as $what => [$spell, $chosen]) {
+    try {
+        spend_slot($side, $spell, $chosen);
+        check("slot refused: $what", 'allowed', 'refused');
+    } catch (InvalidArgumentException) {
+    }
+}
+check('rested start', starting_side(['slots' => $side['slots']] + $c, true)['slots'][1]['used'], 0);
 
 echo $failures ? "$failures failed.\n" : "All rules checks passed.\n";
 exit($failures ? 1 : 0);

@@ -18,6 +18,17 @@ function list_rolls(int $characterId, int $limit, int $offset = 0): array
     )->fetchAll();
 }
 
+/** The d20 typed into a form, or one rolled now. Returns [mode, the roll that counts, the other die or null]. */
+function read_d20(array $post): array
+{
+    $mode = input('mode', $post);
+    $mode = isset(ROLL_MODES[$mode]) ? $mode : 'normal';
+    if (input('d20', $post) !== '') {
+        return [$mode, play_number($post, 'd20', 'the d20 roll', 1, 20), null];
+    }
+    return [$mode, ...roll_d20($mode)];
+}
+
 /** Record a d20 roll. Returns the character, which a death save can change, and a message. */
 function record_roll(array $c, array $post): array
 {
@@ -48,22 +59,9 @@ function record_roll(array $c, array $post): array
         throw new InvalidArgumentException('Choose an attack or saving throw.');
     }
 
-    $mode = input('mode', $post);
-    $mode = isset(ROLL_MODES[$mode]) ? $mode : 'normal';
+    [$mode, $natural, $dropped] = read_d20($post);
     $modifier += input('extra', $post) === '' ? 0 : play_number($post, 'extra', 'the extra bonus', -50, 50);
     $target = $kind === 'death' ? 10 : (input('target', $post) === '' ? null : play_number($post, 'target', 'the target', 0, 99));
-
-    $dropped = null;
-    if (input('d20', $post) !== '') {
-        $natural = play_number($post, 'd20', 'your d20 roll', 1, 20);
-    } else {
-        $natural = random_int(1, 20);
-        if ($mode !== 'normal') {
-            $other = random_int(1, 20);
-            [$low, $high] = [min($natural, $other), max($natural, $other)];
-            [$natural, $dropped] = $mode === 'advantage' ? [$high, $low] : [$low, $high];
-        }
-    }
 
     $outcome = roll_outcome($kind, $natural, $natural + $modifier, $target);
     query(

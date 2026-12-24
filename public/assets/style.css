@@ -79,7 +79,7 @@ label input, label select, label textarea { display: block; margin-top: .25rem; 
 .stack { display: grid; gap: 1rem; margin-bottom: 1rem; }
 .actions { display: flex; gap: .5rem; }
 .title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1rem; }
-.title-row > .button { flex: none; }
+.title-row > .button, .title-row > form { flex: none; }
 .subtitle { margin: .25rem 0 0; color: var(--soft); }
 .flash, .error { padding: .75rem 1rem; border-radius: 6px; background: var(--sunk); }
 .error { border: 1px solid var(--blood); margin: 1rem 0; }
@@ -129,6 +129,24 @@ progress.hp::-moz-progress-bar { background: var(--blood); }
 .roll-actions input[type="number"] { width: 7rem; }
 .roll-actions .remove { margin-left: auto; }
 .pager { display: flex; gap: .5rem; margin-top: 1rem; }
+
+/* Encounters */
+.site nav { display: flex; gap: 1rem; margin-right: auto; }
+.match-up { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.fighters { margin-bottom: 1rem; }
+.fighter.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.fighter h2 { margin-bottom: .25rem; overflow-wrap: anywhere; }
+.slot-counts { margin: .75rem 0 0; font-size: .875rem; }
+.turn, .encounter-list, .encounter-log { margin-top: 1rem; }
+.turn .title-row, .encounter-log .title-row { align-items: center; margin: 0; }
+.turn h2, .encounter-log h2 { margin: 0; }
+.fight-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: .75rem; align-items: end; margin-top: .5rem; }
+.fight-form .wide { grid-column: span 2; }
+summary { min-height: 2.75rem; line-height: 2.75rem; color: var(--accent); font-weight: 600; cursor: pointer; }
+.turn details { margin-top: 1rem; }
+.turn-line { font-weight: 700; }
+.turn-line .muted { font-weight: 400; }
+.delete-encounter { margin-top: 1rem; }
 
 /* Pips: spell slots and death saves */
 .pips { display: flex; flex-wrap: wrap; align-items: center; }
@@ -204,6 +222,10 @@ th:nth-child(2) { width: 4.5rem; }
 .save-bar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .75rem 0; background: var(--ground); border-top: 1px solid var(--line); }
 .delete-link { margin-left: auto; color: var(--blood); }
 
+@media (max-width: 34rem) {
+  .site { flex-wrap: wrap; row-gap: 0; }
+  .site nav { order: 1; flex: 1 0 100%; padding: .25rem 0; }
+}
 @media (min-width: 48rem) {
   .grid:not(.scores) { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
   .hp-form { grid-template-columns: 8rem repeat(3, auto) 1fr; }

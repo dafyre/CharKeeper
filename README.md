@@ -6,6 +6,7 @@ A web app for keeping track of fifth edition D&D characters. Plain PHP, HTML, CS
 - **Character sheet.** Type in ability scores, level and proficiencies. Modifiers, saves, skills, initiative, passive Perception, attack bonuses and spell save DC are worked out for you.
 - **Play controls.** Damage, healing, temporary hit points, hit dice, death saves, spell slots, coins and long rests, all from the sheet.
 - **Roll log.** Record attack rolls, damage, saving throws and death saves. Type in what your own dice show, or let CharKeeper roll.
+- **Encounters.** Pick two of your characters and let them fight it out, turn by turn, until one drops to 0 hit points. Attacks, spells and spell slots come from their sheets, and the sheets themselves don't change.
 - **Everything else.** Attacks, spells, inventory, features and notes.
 
 ## Set up
@@ -49,6 +50,8 @@ The installer makes `config.php` readable only by the web server's user, so on a
 ## Rules it follows
 
 A long rest restores all hit dice, as in the 2024 rules. If you play by the 2014 rules, where you get back only half, skip the Long rest button: heal, then use "Restore one" for each hit die and tap the spell slots you regain. A character has one class, so for a multiclass character enter the total level and set the hit die and spell slots yourself.
+
+In an encounter you play both sides, and CharKeeper doesn't limit what fits in a turn, so extra attacks and bonus actions work: act as often as the rules allow, then choose End turn. Upcast damage, conditions and distance are yours to apply. A natural 20 doubles any dice CharKeeper rolls, extra damage included. A spell slot picked with a weapon attack, as for a smite, is only spent on a hit.
 
 ## Layout
 

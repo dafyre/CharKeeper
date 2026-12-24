@@ -161,7 +161,7 @@ function own_attacks(array $c): array
         foreach ($c['spells'] as $spell) {
             if ($spell['attack_roll']) {
                 $kind = $spell['level'] ? "Level {$spell['level']} spell" : 'Cantrip';
-                $attacks["spell-{$spell['id']}"] = spell_attack($spell['name'], $c['spell_ability'], $spell['damage'], $kind);
+                $attacks["spell-{$spell['id']}"] = spell_attack($spell['name'], $c['spell_ability'], $spell['damage'], $kind) + ['level' => (int) $spell['level']];
             }
         }
     }
@@ -202,6 +202,18 @@ function take_damage(array $c, int $amount): array
     $c['temp_hp'] -= $soaked;
     $c['current_hp'] = max(0, $c['current_hp'] - ($amount - $soaked));
     return $c;
+}
+
+/** Roll a d20. Returns [the roll that counts, the other die or null]. */
+function roll_d20(string $mode): array
+{
+    $natural = random_int(1, 20);
+    if ($mode === 'normal') {
+        return [$natural, null];
+    }
+    $other = random_int(1, 20);
+    [$low, $high] = [min($natural, $other), max($natural, $other)];
+    return $mode === 'advantage' ? [$high, $low] : [$low, $high];
 }
 
 /** True for a hit or a successful save, false for a miss or failure, null if there is no target to compare with. */
