@@ -1,0 +1,639 @@
+<?php
+declare(strict_types=1);
+
+// Everything that changes a campaign. Actions throw InvalidArgumentException with a message for the user.
+
+// Who can do what. The checks are here, not in the pages, which only leave out buttons that wouldn't work.
+const CAMPAIGN_ACTIONS = [
+    'join' => 'invited', 'decline' => 'invited',
+    'say' => 'player', 'roll' => 'player', 'bring' => 'player', 'leave' => 'player', 'move' => 'player', 'next' => 'player',
+    'scene' => 'gm_mode', 'gm_notes' => 'gm_mode', 'start_fight' => 'gm_mode', 'end_fight' => 'gm_mode', 'back' => 'gm_mode',
+    'initiative' => 'gm_mode', 'sit_out' => 'gm_mode', 'damage' => 'gm_mode', 'heal' => 'gm_mode', 'temp' => 'gm_mode',
+    'creature_add' => 'gm_mode', 'creature_save' => 'gm_mode', 'creature_show' => 'gm_mode', 'creature_hide' => 'gm_mode',
+    'creature_remove' => 'gm_mode', 'off_map' => 'gm_mode', 'icon_size' => 'gm_mode',
+    'map' => 'gm', 'map_remove' => 'gm', 'invite' => 'gm', 'allow' => 'gm', 'disallow' => 'gm', 'remove_player' => 'gm',
+    'make_gm' => 'gm', 'stop_gm' => 'gm', 'details' => 'gm', 'delete' => 'gm',
+];
+
+/** Do one thing in a campaign. Returns a message, or null if this user isn't in the campaign. */
+function campaign_action(int $userId, int $id, array $post, array $files = []): ?string
+{
+    return transaction(function () use ($userId, $id, $post, $files): ?string {
+        $campaign = find_campaign($userId, $id, true);
+        if ($campaign === null) {
+            return null;
+        }
+        $action = input('do', $post);
+        $needs = CAMPAIGN_ACTIONS[$action] ?? throw new InvalidArgumentException('CharKeeper doesn’t know that action.');
+        $allowed = match ($needs) {
+            'invited' => !$campaign['joined'],
+            'player'  => $campaign['joined'],
+            'gm_mode' => $campaign['gm_mode'],
+            'gm'      => $campaign['is_gm'],
+        };
+        if (!$allowed) {
+            throw new InvalidArgumentException(match ($needs) {
+                'invited' => 'You have already joined this campaign.',
+                'player'  => 'Accept the invitation first.',
+                'gm_mode' => 'Only players with GM mode can do that.',
+                'gm'      => 'Only a GM can do that.',
+            });
+        }
+        return match ($action) {
+            'join'            => join_campaign($campaign, $post),
+            'decline'         => leave_campaign($campaign, $userId, 'Invitation declined.'),
+            'leave'           => leave_campaign($campaign, $userId, "You left {$campaign['name']}. Your characters from it are with your own now."),
+            'say'             => say_in_campaign($campaign, $post),
+            'roll'            => roll_in_campaign($campaign, $post),
+            'bring'           => bring_character($campaign, $post),
+            'move'            => move_icon($campaign, $post),
+            'off_map'         => take_off_map($campaign, $post),
+            'icon_size'       => set_icon_size($campaign, $post),
+            'scene'           => save_campaign_text($campaign, 'scene', 'The scene', $post),
+            'gm_notes'        => save_campaign_text($campaign, 'gm_notes', 'The GM notes', $post),
+            'start_fight'     => start_fight($campaign, $post),
+            'next', 'back'    => move_turn($campaign, $action, $post),
+            'end_fight'       => end_fight($campaign),
+            'initiative'      => set_initiative($campaign, $post),
+            'sit_out'         => sit_out($campaign, $post),
+            'damage', 'heal', 'temp' => change_hit_points($campaign, $action, $post),
+            'creature_add'    => add_creatures($campaign, $post),
+            'creature_save'   => save_creature($campaign, $post),
+            'creature_show', 'creature_hide' => show_creature($campaign, $action === 'creature_show', $post),
+            'creature_remove' => remove_creature($campaign, $post),
+            'map'             => save_map($campaign, $files),
+            'map_remove'      => remove_map($campaign),
+            'invite'          => invite_player($campaign, $post),
+            'allow', 'disallow' => set_gm_mode($campaign, $action === 'allow', $post),
+            'remove_player'   => remove_player($campaign, $post),
+            'make_gm', 'stop_gm' => set_gm_character($campaign, $action === 'make_gm', $post),
+            'details'         => save_campaign_details($campaign, $post),
+            'delete'          => delete_campaign($campaign),
+        };
+    });
+}
+
+/** Text from a form, checked for length. */
+function campaign_text(array $post, string $key, string $label, int $max, bool $required = false): string
+{
+    $errors = [];
+    $text = read_text(input($key, $post), $label, $max, $errors);
+    if ($errors) {
+        throw new InvalidArgumentException($errors[0]);
+    }
+    if ($required && $text === '') {
+        throw new InvalidArgumentException("$label can’t be empty.");
+    }
+    return $text;
+}
+
+// Joining and leaving
+
+/** Start a campaign with one of your characters as its GM. Returns its id. */
+function create_campaign(int $userId, array $post): int
+{
+    $name = campaign_text($post, 'name', 'The campaign’s name', 80, true);
+    $description = campaign_text($post, 'description', 'The description', 500);
+    return transaction(function () use ($userId, $post, $name, $description): int {
+        query("INSERT INTO campaigns (name, description, scene, gm_notes) VALUES (?, ?, '', '')", [$name, $description]);
+        $id = (int) db()->lastInsertId();
+        query('INSERT INTO campaign_members (campaign_id, user_id, joined, gm_mode) VALUES (?, ?, 1, 1)', [$id, $userId]);
+        copy_to_campaign($userId, (int) input('character', $post), $id, true);
+        return $id;
+    });
+}
+
+/** Copy one of a user's own characters into a campaign, just as it is now. Returns its name. */
+function copy_to_campaign(int $userId, int $characterId, int $campaignId, bool $isGm = false): string
+{
+    $c = find_character($userId, $characterId);
+    if ($c === null || $c['campaign_id'] !== null) {
+        throw new InvalidArgumentException('Choose one of your characters.');
+    }
+    $copyId = save_character($userId, null, $c);
+    // save_character() starts a character fresh, so bring over what has changed in play.
+    $columns = ['current_hp', 'temp_hp', 'hit_dice_used', 'death_successes', 'death_failures', 'inspiration', ...array_keys(COINS)];
+    $assignments = implode(', ', array_map(fn($column) => "$column = ?", $columns));
+    query(
+        "UPDATE characters SET $assignments, campaign_id = ?, is_gm = ? WHERE id = ?",
+        [...array_map(fn($column) => $c[$column], $columns), $campaignId, (int) $isGm, $copyId]
+    );
+    foreach ($c['slots'] as $level => $slot) {
+        query('UPDATE spell_slots SET used = ? WHERE character_id = ? AND level = ?', [$slot['used'], $copyId, $level]);
+    }
+    return $c['name'];
+}
+
+function join_campaign(array $campaign, array $post): string
+{
+    query('UPDATE campaign_members SET joined = 1 WHERE campaign_id = ? AND user_id = ?', [$campaign['id'], $campaign['user_id']]);
+    $with = '';
+    if (input('character', $post) !== '') {
+        $with = ' with ' . copy_to_campaign($campaign['user_id'], (int) input('character', $post), $campaign['id']);
+    }
+    add_campaign_log($campaign['id'], null, $campaign['members'][$campaign['user_id']]['username'] . " joined$with.");
+    return "You joined {$campaign['name']}$with.";
+}
+
+function bring_character(array $campaign, array $post): string
+{
+    if (count(array_filter($campaign['fighters'], fn($f) => $f['mine'])) >= MAX_PARTY_EACH) {
+        throw new InvalidArgumentException('You can have ' . MAX_PARTY_EACH . ' characters in one campaign.');
+    }
+    $name = copy_to_campaign($campaign['user_id'], (int) input('character', $post), $campaign['id']);
+    add_campaign_log($campaign['id'], null, "$name joined the campaign.");
+    return "$name joined the campaign.";
+}
+
+/** Stops with a message if the campaign would be left without a GM character. */
+function require_other_gm(array $campaign, callable $isLeaving): void
+{
+    foreach ($campaign['characters'] as $c) {
+        if ($c['is_gm'] === 1 && !$isLeaving($c)) {
+            return;
+        }
+    }
+    throw new InvalidArgumentException('Every campaign needs at least one GM. Make another character the GM first.');
+}
+
+/** Take a member out. Their characters become ordinary ones on their own list, so nothing they've earned is lost. */
+function leave_campaign(array $campaign, int $userId, string $message): string
+{
+    if ($campaign['members'][$userId]['joined'] === 1) {
+        require_other_gm($campaign, fn($c) => $c['user_id'] === $userId);
+        $leaving = array_filter($campaign['characters'], fn($c) => $c['user_id'] === $userId);
+        release_characters($campaign, $leaving);
+        add_campaign_log($campaign['id'], null, "{$campaign['members'][$userId]['username']} left the campaign.");
+    }
+    query('DELETE FROM campaign_members WHERE campaign_id = ? AND user_id = ?', [$campaign['id'], $userId]);
+    return $message;
+}
+
+function release_characters(array $campaign, array $characters): void
+{
+    take_out_of_fight($campaign, array_map(fn($c) => "c{$c['id']}", array_values($characters)));
+    foreach ($characters as $c) {
+        // The campaign's name tells it apart from the character it was copied from.
+        $name = mb_substr($c['name'], 0, max(20, 77 - mb_strlen($campaign['name']))) . " ({$campaign['name']})";
+        query(
+            'UPDATE characters SET name = ?, campaign_id = NULL, is_gm = 0, initiative = NULL, map_x = NULL, map_y = NULL WHERE id = ?',
+            [mb_substr($name, 0, 80), $c['id']]
+        );
+    }
+}
+
+/** Used by delete_character() for a copy that plays in a campaign. */
+function delete_campaign_character(int $userId, int $campaignId, int $characterId): bool
+{
+    return transaction(function () use ($userId, $campaignId, $characterId): bool {
+        $campaign = find_campaign($userId, $campaignId, true);
+        $c = $campaign['characters'][$characterId] ?? null;
+        if ($c === null || $c['user_id'] !== $userId) {
+            return false;
+        }
+        require_other_gm($campaign, fn($other) => $other['id'] === $characterId);
+        take_out_of_fight($campaign, ["c$characterId"]);
+        query('DELETE FROM characters WHERE id = ?', [$characterId]);
+        return true;
+    });
+}
+
+// Managing players
+
+function invite_player(array $campaign, array $post): string
+{
+    $user = query('SELECT id, username FROM users WHERE username = ?', [mb_substr(input('username', $post), 0, 33)])->fetch();
+    if (!$user) {
+        throw new InvalidArgumentException('No player has that username. Check the spelling with them.');
+    }
+    if (isset($campaign['members'][$user['id']])) {
+        throw new InvalidArgumentException("{$user['username']} is already on the list.");
+    }
+    query(
+        'INSERT INTO campaign_members (campaign_id, user_id, gm_mode) VALUES (?, ?, ?)',
+        [$campaign['id'], $user['id'], (int) isset($post['gm_mode'])]
+    );
+    return "Invited {$user['username']}. They’ll see it on their Campaigns page.";
+}
+
+function posted_member(array $campaign, array $post): array
+{
+    return $campaign['members'][(int) input('member', $post)] ?? throw new InvalidArgumentException('That player isn’t in this campaign any more.');
+}
+
+function set_gm_mode(array $campaign, bool $allow, array $post): string
+{
+    $member = posted_member($campaign, $post);
+    query('UPDATE campaign_members SET gm_mode = ? WHERE campaign_id = ? AND user_id = ?', [(int) $allow, $campaign['id'], $member['user_id']]);
+    return $member['username'] . ($allow ? ' can open GM mode.' : ' can’t open GM mode any more.');
+}
+
+function remove_player(array $campaign, array $post): string
+{
+    $member = posted_member($campaign, $post);
+    if ($member['user_id'] === $campaign['user_id']) {
+        throw new InvalidArgumentException('To leave, use the campaign’s own page.');
+    }
+    return leave_campaign($campaign, $member['user_id'], "{$member['username']} is out of the campaign.");
+}
+
+function set_gm_character(array $campaign, bool $isGm, array $post): string
+{
+    $c = $campaign['characters'][(int) input('character', $post)] ?? throw new InvalidArgumentException('That character isn’t in this campaign any more.');
+    if (!$isGm) {
+        require_other_gm($campaign, fn($other) => $other['id'] === $c['id']);
+    }
+    query('UPDATE characters SET is_gm = ? WHERE id = ?', [(int) $isGm, $c['id']]);
+    return $isGm ? "{$c['name']} is a GM, so {$c['username']} can run and manage this campaign." : "{$c['name']} isn’t a GM any more.";
+}
+
+function save_campaign_details(array $campaign, array $post): string
+{
+    query('UPDATE campaigns SET name = ?, description = ? WHERE id = ?', [
+        campaign_text($post, 'name', 'The campaign’s name', 80, true),
+        campaign_text($post, 'description', 'The description', 500),
+        $campaign['id'],
+    ]);
+    return 'Campaign details saved.';
+}
+
+function delete_campaign(array $campaign): string
+{
+    release_characters($campaign, $campaign['characters']);
+    query('DELETE FROM campaigns WHERE id = ?', [$campaign['id']]);
+    return "{$campaign['name']} was deleted. Its characters went back to their players.";
+}
+
+// At the table
+
+/** Save text that several people can edit. 'base' is a hash of the text the editor started from. */
+function save_campaign_text(array $campaign, string $column, string $label, array $post): string
+{
+    $text = campaign_text($post, $column, $label, MAX_TEXT);
+    if ($text !== $campaign[$column]) {
+        if (input('base', $post) !== md5($campaign[$column])) {
+            throw new InvalidArgumentException("$label changed while you were writing, so yours wasn’t saved. Copy your text, then reload the page to see the new version.");
+        }
+        query("UPDATE campaigns SET $column = ? WHERE id = ?", [$text, $campaign['id']]); // the column comes from campaign_action()
+    }
+    return "$label " . ($column === 'scene' ? 'is saved. Players can see it now.' : 'are saved.');
+}
+
+function say_in_campaign(array $campaign, array $post): string
+{
+    add_campaign_log($campaign['id'], $campaign['user_id'], campaign_text($post, 'message', 'The message', MAX_MESSAGE, true));
+    return '';
+}
+
+function roll_in_campaign(array $campaign, array $post): string
+{
+    $dice = read_dice($post, 'dice', 'the dice');
+    if ($dice === '') {
+        throw new InvalidArgumentException('Enter some dice, such as 1d20+5.');
+    }
+    $label = campaign_text($post, 'label', 'What the roll is for', 80);
+    $result = ($label === '' ? '' : "$label: ") . 'rolled ' . roll_dice($dice, false) . " on $dice.";
+    $secret = $campaign['gm_mode'] && isset($post['secret']);
+    add_campaign_log($campaign['id'], $campaign['user_id'], $result, $secret);
+    return ucfirst($result);
+}
+
+function posted_fighter(array $campaign, array $post): array
+{
+    return $campaign['fighters'][input('who', $post)] ?? throw new InvalidArgumentException('They aren’t in this campaign any more.');
+}
+
+/** Change columns of a character or creature. Column names never come from the request. */
+function update_fighter(array $fighter, array $values): void
+{
+    $assignments = implode(', ', array_map(fn($column) => "$column = ?", array_keys($values)));
+    $table = $fighter['is_character'] ? 'characters' : 'campaign_creatures';
+    query("UPDATE $table SET $assignments WHERE id = ?", [...array_values($values), $fighter['id']]);
+}
+
+function change_hit_points(array $campaign, string $effect, array $post): string
+{
+    $f = posted_fighter($campaign, $post);
+    $dice = read_dice($post, 'amount', 'the amount');
+    if ($dice === '') {
+        throw new InvalidArgumentException('Enter an amount, such as 7 or 2d6+3.');
+    }
+    $amount = max(0, min(9999, roll_dice($dice, false)));
+    // Read again under a lock, because the player may be changing the same sheet.
+    $table = $f['is_character'] ? 'characters' : 'campaign_creatures';
+    $columns = 'current_hp, max_hp, temp_hp' . ($f['is_character'] ? ', death_successes, death_failures' : '');
+    $now = query("SELECT $columns FROM $table WHERE id = ? FOR UPDATE", [$f['id']])->fetch();
+    if (!$now) {
+        throw new InvalidArgumentException('They aren’t in this campaign any more.');
+    }
+    $after = match ($effect) {
+        'damage' => take_damage($now, $amount),
+        'heal'   => heal($now, $amount),
+        'temp'   => ['temp_hp' => $amount] + $now,
+    };
+    update_fighter($f, array_intersect_key($after, $now));
+    $message = match ($effect) {
+        'damage' => "{$f['name']} takes $amount damage" . ($after['current_hp'] === 0 ? ' and is down.' : '.'),
+        'heal'   => "{$f['name']} heals $amount.",
+        'temp'   => "{$f['name']} has $amount temporary hit points.",
+    };
+    add_campaign_log($campaign['id'], null, $message, $f['hidden']);
+    return $message;
+}
+
+// Fights
+
+function start_fight(array $campaign, array $post): string
+{
+    if ($campaign['round'] > 0) {
+        throw new InvalidArgumentException('A fight is already on.');
+    }
+    $joining = is_array($post['join'] ?? null) ? $post['join'] : [];
+    $typed = is_array($post['initiative'] ?? null) ? $post['initiative'] : [];
+    $fighters = $campaign['fighters'];
+    foreach ($fighters as $key => $f) {
+        $fighters[$key]['initiative'] = isset($joining[$key]) ? read_initiative($typed, $key, $f) : null;
+    }
+    $order = fight_order($fighters);
+    if (!$order) {
+        throw new InvalidArgumentException('Choose who is in the fight.');
+    }
+    foreach ($fighters as $f) {
+        update_fighter($f, ['initiative' => $f['initiative']]);
+    }
+    $names = array_map(fn($key) => "{$fighters[$key]['name']} {$fighters[$key]['initiative']}", array_filter($order, fn($key) => !$fighters[$key]['hidden']));
+    add_campaign_log($campaign['id'], null, 'A fight starts. Initiative: ' . implode(', ', $names) . '.');
+    return set_turn($campaign, $order[0], 1);
+}
+
+/** A typed-in initiative total, or a roll when it's blank. */
+function read_initiative(array $source, string $key, array $fighter): int
+{
+    if (input($key, $source) === '') {
+        return random_int(1, 20) + $fighter['bonus'];
+    }
+    return play_number($source, $key, "the initiative for {$fighter['name']}", -20, 60);
+}
+
+function set_turn(array $campaign, string $turn, int $round): string
+{
+    query('UPDATE campaigns SET turn = ?, round = ? WHERE id = ?', [$turn, $round, $campaign['id']]);
+    $f = $campaign['fighters'][$turn];
+    $message = "Round $round: {$f['name']}’s turn.";
+    add_campaign_log($campaign['id'], null, $message, $f['hidden']);
+    return $message;
+}
+
+function move_turn(array $campaign, string $action, array $post): string
+{
+    if ($campaign['round'] === 0) {
+        throw new InvalidArgumentException('No fight is on.');
+    }
+    // Catches double clicks, and two people ending the same turn.
+    if (input('turn', $post) !== $campaign['turn'] || (int) input('round', $post) !== $campaign['round']) {
+        throw new InvalidArgumentException('The turn had already moved on, so nothing was done.');
+    }
+    if (!$campaign['gm_mode'] && !($campaign['fighters'][$campaign['turn']]['mine'] ?? false)) {
+        throw new InvalidArgumentException('It isn’t your turn.');
+    }
+    [$turn, $round] = step_turn(fight_order($campaign['fighters']), $campaign['turn'], $campaign['round'], $action === 'next' ? 1 : -1, fallen_creatures($campaign));
+    $message = set_turn($campaign, $turn, $round);
+    return $campaign['gm_mode'] ? $message : 'Turn ended.'; // the next one may be hidden from players
+}
+
+/** Creatures at 0 hit points lose their turn. Characters keep theirs, for death saves. */
+function fallen_creatures(array $campaign): array
+{
+    return array_keys(array_filter($campaign['fighters'], fn($f) => !$f['is_character'] && $f['current_hp'] === 0));
+}
+
+function end_fight(array $campaign): string
+{
+    query("UPDATE campaigns SET turn = '', round = 0 WHERE id = ?", [$campaign['id']]);
+    query('UPDATE characters SET initiative = NULL WHERE campaign_id = ?', [$campaign['id']]);
+    query('UPDATE campaign_creatures SET initiative = NULL WHERE campaign_id = ?', [$campaign['id']]);
+    if ($campaign['round'] > 0) {
+        add_campaign_log($campaign['id'], null, 'The fight is over.');
+    }
+    return 'The fight is over.';
+}
+
+function set_initiative(array $campaign, array $post): string
+{
+    $f = posted_fighter($campaign, $post);
+    if ($campaign['round'] === 0) {
+        throw new InvalidArgumentException('No fight is on.');
+    }
+    $initiative = read_initiative($post, 'initiative', $f);
+    update_fighter($f, ['initiative' => $initiative]);
+    return "{$f['name']} is at initiative $initiative.";
+}
+
+function sit_out(array $campaign, array $post): string
+{
+    $f = posted_fighter($campaign, $post);
+    take_out_of_fight($campaign, [$f['key']]);
+    update_fighter($f, ['initiative' => null]);
+    return "{$f['name']} is out of the fight.";
+}
+
+/** Before anyone leaves the order: if it's their turn, it passes on. With nobody left, the fight ends. */
+function take_out_of_fight(array $campaign, array $keys): void
+{
+    if ($campaign['round'] === 0) {
+        return;
+    }
+    $order = fight_order($campaign['fighters']);
+    if (array_diff($order, $keys) === []) {
+        end_fight($campaign);
+    } elseif (in_array($campaign['turn'], $keys, true)) {
+        // Fallen creatures are skipped too, unless only they would be left.
+        $skip = array_merge($keys, fallen_creatures($campaign));
+        [$turn, $round] = step_turn($order, $campaign['turn'], $campaign['round'], 1, array_diff($order, $skip) ? $skip : $keys);
+        set_turn($campaign, $turn, $round);
+    }
+}
+
+// Creatures
+
+function read_creature(array $post): array
+{
+    return [
+        'name'             => campaign_text($post, 'name', 'The creature’s name', 70, true),
+        'armor_class'      => play_number($post, 'armor_class', 'the armor class', 0, 99),
+        'initiative_bonus' => input('initiative_bonus', $post) === '' ? 0 : play_number($post, 'initiative_bonus', 'the initiative bonus', -20, 20),
+        'notes'            => campaign_text($post, 'notes', 'The creature’s notes', 500),
+    ];
+}
+
+function add_creatures(array $campaign, array $post): string
+{
+    $creature = read_creature($post);
+    $count = input('count', $post) === '' ? 1 : play_number($post, 'count', 'how many', 1, 20);
+    $dice = read_dice($post, 'hp', 'the hit points');
+    if ($dice === '') {
+        throw new InvalidArgumentException('Enter the hit points, such as 7 or 2d6.');
+    }
+    if (count($campaign['creatures']) + $count > MAX_CREATURES) {
+        throw new InvalidArgumentException('A campaign can have ' . MAX_CREATURES . ' creatures at a time. Remove some first.');
+    }
+    $taken = array_column($campaign['creatures'], 'name');
+    $number = 0;
+    for ($i = 0; $i < $count; $i++) {
+        $name = $creature['name'];
+        if ($count > 1 || in_array($name, $taken, true)) {
+            do {
+                $name = $creature['name'] . ' ' . ++$number;
+            } while (in_array($name, $taken, true));
+        }
+        $hp = max(1, roll_dice($dice, false));
+        query(
+            'INSERT INTO campaign_creatures (campaign_id, name, armor_class, initiative_bonus, notes, max_hp, current_hp, hidden) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [$campaign['id'], $name, $creature['armor_class'], $creature['initiative_bonus'], $creature['notes'], $hp, $hp, (int) isset($post['hidden'])]
+        );
+    }
+    return $count === 1 ? "Added $name." : "Added $count creatures.";
+}
+
+function posted_creature(array $campaign, array $post): array
+{
+    $f = posted_fighter($campaign, $post);
+    return $f['is_character'] ? throw new InvalidArgumentException('That is a player’s character.') : $f;
+}
+
+function save_creature(array $campaign, array $post): string
+{
+    $f = posted_creature($campaign, $post);
+    $values = read_creature($post);
+    $values['max_hp'] = play_number($post, 'max_hp', 'the maximum hit points', 1, 9999);
+    $values['current_hp'] = hp_after_max_change($f['current_hp'], $f['max_hp'], $values['max_hp']);
+    update_fighter($f, $values);
+    return "{$values['name']} saved.";
+}
+
+function show_creature(array $campaign, bool $show, array $post): string
+{
+    $f = posted_creature($campaign, $post);
+    update_fighter($f, ['hidden' => (int) !$show]);
+    if ($show && $f['hidden']) {
+        add_campaign_log($campaign['id'], null, "{$f['name']} appears.");
+    }
+    return $show ? "Players can see {$f['name']}." : "{$f['name']} is hidden from players.";
+}
+
+function remove_creature(array $campaign, array $post): string
+{
+    $f = posted_creature($campaign, $post);
+    take_out_of_fight($campaign, [$f['key']]);
+    query('DELETE FROM campaign_creatures WHERE id = ?', [$f['id']]);
+    return "{$f['name']} removed.";
+}
+
+// The map
+
+/** Keep a new map picture. It replaces the old one, so every icon comes off. map.js has already shrunk big ones. */
+function save_map(array $campaign, array $files): string
+{
+    $file = $files['picture'] ?? null;
+    $status = $file['error'] ?? UPLOAD_ERR_NO_FILE;
+    if ($status === UPLOAD_ERR_NO_FILE) {
+        throw new InvalidArgumentException('Choose a picture for the map.');
+    }
+    if ($status !== UPLOAD_ERR_OK || $file['size'] > MAX_MAP_BYTES) {
+        throw new InvalidArgumentException('The map didn’t upload. Pictures can be up to ' . intdiv(MAX_MAP_BYTES, 1000000) . ' MB. Bigger ones are shrunk for you when JavaScript is on.');
+    }
+    $image = file_get_contents($file['tmp_name']);
+    $info = @getimagesizefromstring($image);
+    if (!$info || !in_array($info['mime'], UPLOAD_TYPES, true)) {
+        throw new InvalidArgumentException('Choose a JPEG, PNG or WebP picture.');
+    }
+    if (min($info[0], $info[1]) < 100 || max($info[0], $info[1]) > MAX_MAP_SIDE) {
+        throw new InvalidArgumentException('Map pictures are 100 to ' . MAX_MAP_SIDE . ' pixels on each side.');
+    }
+    remove_map($campaign);
+    query(
+        'INSERT INTO campaign_maps (campaign_id, mime_type, image, width, height, icon_size) VALUES (?, ?, ?, ?, ?, ?)',
+        [$campaign['id'], $info['mime'], $image, $info[0], $info[1], $campaign['map']['icon_size'] ?? 6]
+    );
+    return 'The map is up. Everyone can place their icons.';
+}
+
+function remove_map(array $campaign): string
+{
+    query('DELETE FROM campaign_maps WHERE campaign_id = ?', [$campaign['id']]);
+    query('UPDATE characters SET map_x = NULL, map_y = NULL WHERE campaign_id = ?', [$campaign['id']]);
+    query('UPDATE campaign_creatures SET map_x = NULL, map_y = NULL WHERE campaign_id = ?', [$campaign['id']]);
+    return 'The map is gone.';
+}
+
+function move_icon(array $campaign, array $post): string
+{
+    if ($campaign['map'] === null) {
+        throw new InvalidArgumentException('There’s no map to move on.');
+    }
+    $f = posted_fighter($campaign, $post);
+    if (!can_move($campaign, $f)) {
+        throw new InvalidArgumentException($f['mine'] ? "You can move {$f['name']} on their turn." : 'You can only move your own characters.');
+    }
+    // A new map means these positions belong to the old one.
+    if ((int) input('map', $post) !== $campaign['map']['id']) {
+        throw new InvalidArgumentException('The map has changed. Try again on the new one.');
+    }
+    update_fighter($f, [
+        'map_x' => play_number($post, 'x', 'the place across', 0, MAP_UNITS),
+        'map_y' => play_number($post, 'y', 'the place down', 0, MAP_UNITS),
+    ]);
+    return $f['map_x'] === null ? "{$f['name']} is on the map." : "{$f['name']} moved.";
+}
+
+function take_off_map(array $campaign, array $post): string
+{
+    $f = posted_fighter($campaign, $post);
+    update_fighter($f, ['map_x' => null, 'map_y' => null]);
+    return "{$f['name']} is off the map.";
+}
+
+function set_icon_size(array $campaign, array $post): string
+{
+    $size = (int) input('size', $post);
+    if (!isset(ICON_SIZES[$size])) {
+        throw new InvalidArgumentException('Choose an icon size.');
+    }
+    query('UPDATE campaign_maps SET icon_size = ? WHERE campaign_id = ?', [$size, $campaign['id']]);
+    return 'Icon size changed.';
+}
+
+/** Handle a form sent to campaign.php or gm.php, then send the browser on. live.js sends most of them in the background. */
+function handle_campaign_form(int $userId, int $id, string $page): never
+{
+    require_valid_post();
+    $action = input('do');
+    try {
+        $message = campaign_action($userId, $id, $_POST, $_FILES);
+    } catch (InvalidArgumentException $e) {
+        if (wants_json()) {
+            send_json(['error' => $e->getMessage()], 422);
+        }
+        flash($e->getMessage());
+        redirect("$page?id=$id");
+    }
+    if ($message === null) {
+        campaign_missing();
+    }
+    if ($action === 'next' && $page === 'campaign.php') {
+        $message = 'Turn ended.'; // a GM looking at the player page may be sharing their screen
+    }
+    if (wants_json()) {
+        $editsText = in_array($action, ['scene', 'gm_notes'], true);
+        send_json(['message' => $message] + ($editsText ? ['base' => md5(campaign_text($_POST, $action, '', MAX_TEXT))] : []));
+    }
+    if ($message !== '') {
+        flash($message);
+    }
+    redirect(in_array($action, ['decline', 'leave', 'delete'], true) ? 'campaigns.php' : "$page?id=$id");
+}
+
+function campaign_missing(): never
+{
+    fail(404, 'Campaign not found', 'It may have been deleted, or you aren’t in it.');
+}

@@ -41,11 +41,12 @@ function blank_character(): array
     ];
 }
 
+/** A user's own characters, without the copies that play in campaigns. */
 function list_characters(int $userId): array
 {
     return query(
         'SELECT id, name, portrait, species, class, subclass, level, current_hp, max_hp, temp_hp, armor_class
-         FROM characters WHERE user_id = ? ORDER BY name, id',
+         FROM characters WHERE user_id = ? AND campaign_id IS NULL ORDER BY name, id',
         [$userId]
     )->fetchAll();
 }
@@ -258,6 +259,10 @@ function save_character(int $userId, ?int $id, array $c): ?int
 
 function delete_character(int $userId, int $id): bool
 {
+    $campaignId = find_character($userId, $id)['campaign_id'] ?? null;
+    if ($campaignId !== null) {
+        return delete_campaign_character($userId, $campaignId, $id);
+    }
     return query('DELETE FROM characters WHERE id = ? AND user_id = ?', [$id, $userId])->rowCount() > 0;
 }
 
@@ -267,7 +272,8 @@ function delete_character(int $userId, int $id): bool
  */
 function play_action(int $userId, int $id, array $post): ?string
 {
-    return transaction(function () use ($userId, $id, $post): ?string {
+    $forLog = null; // a roll the rest of the campaign should see
+    $message = transaction(function () use ($userId, $id, $post, &$forLog): ?string {
         query('SELECT id FROM characters WHERE id = ? AND user_id = ? FOR UPDATE', [$id, $userId]);
         $c = find_character($userId, $id);
         if ($c === null) {
@@ -353,8 +359,15 @@ function play_action(int $userId, int $id, array $post): ?string
         $columns = ['current_hp', 'temp_hp', 'hit_dice_used', 'death_successes', 'death_failures', 'inspiration', ...array_keys(COINS)];
         $assignments = implode(', ', array_map(fn($column) => "$column = ?", $columns));
         query("UPDATE characters SET $assignments WHERE id = ?", [...array_map(fn($column) => $c[$column], $columns), $id]);
+        if ($c['campaign_id'] !== null && in_array($action, ['roll', 'roll_damage', 'roll_damage_typed'], true)) {
+            $forLog = [$c['campaign_id'], "{$c['name']}: $message"];
+        }
         return $message;
     });
+    if ($forLog !== null) {
+        add_campaign_log($forLog[0], $userId, $forLog[1]);
+    }
+    return $message;
 }
 
 function play_number(array $post, string $key, string $what, int $min, int $max): int

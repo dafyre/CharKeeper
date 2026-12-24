@@ -6,6 +6,24 @@ require dirname(__DIR__) . '/src/bootstrap.php';
 // sheet.js calls this in the background; without JavaScript it redirects back.
 
 $user = require_login();
+$sendParts = function (int $id, array $parts, string $message) use ($user): never {
+    $c = find_character((int) $user['id'], $id) ?? fail(404, 'Character not found', 'It may have been deleted, or it belongs to someone else.');
+    $rolls = list_rolls($id, RECENT_ROLLS + 1);
+    $html = [];
+    foreach ($parts as $part) {
+        ob_start();
+        require dirname(__DIR__) . "/src/views/$part.php";
+        $html[$part] = ob_get_clean();
+    }
+    send_json(['message' => $message, 'html' => $html]);
+};
+
+// In a campaign the GM can change hit points too, so sheet.js asks how things stand.
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && wants_json()) {
+    session_abort(); // asking in the background must not overwrite what another request saves
+    $sendParts((int) input('id', $_GET), ['vitals', 'slots'], '');
+}
+
 require_valid_post();
 $id = (int) input('id');
 
@@ -26,12 +44,4 @@ if (!wants_json()) {
     redirect("character.php?id=$id");
 }
 
-$c = find_character((int) $user['id'], $id);
-$rolls = list_rolls($id, RECENT_ROLLS + 1);
-$html = [];
-foreach (['vitals', 'slots', 'rolls'] as $part) {
-    ob_start();
-    require dirname(__DIR__) . "/src/views/$part.php";
-    $html[$part] = ob_get_clean();
-}
-send_json(['message' => $message, 'html' => $html]);
+$sendParts($id, ['vitals', 'slots', 'rolls'], $message);

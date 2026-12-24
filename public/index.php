@@ -3,7 +3,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/bootstrap.php';
 
 $user = require_login();
-$characters = list_characters((int) $user['id']);
+$characters = list_characters((int) $user['id']); // campaign copies are on the Campaigns page
 
 page_top('Your characters', $user);
 ?>

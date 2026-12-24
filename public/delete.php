@@ -10,9 +10,14 @@ if ($c === null) {
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_valid_post();
-    delete_character((int) $user['id'], $id);
-    flash($c['name'] . ' was deleted.');
-    redirect('index.php');
+    $back = $c['campaign_id'] === null ? 'index.php' : "campaign.php?id={$c['campaign_id']}";
+    try {
+        delete_character((int) $user['id'], $id);
+        flash($c['name'] . ' was deleted.');
+    } catch (InvalidArgumentException $e) {
+        flash($e->getMessage());
+    }
+    redirect($back);
 }
 
 page_top('Delete ' . $c['name'], $user);
@@ -20,6 +25,7 @@ page_top('Delete ' . $c['name'], $user);
 <div class="narrow panel">
   <h1>Delete <?= e($c['name']) ?>?</h1>
   <p>This removes the character and everything on the sheet. It can’t be undone.</p>
+  <?php if ($c['campaign_id'] !== null): ?><p>This is the copy that plays in <?= e(campaign_name($c['campaign_id'])) ?>. Your own character stays as it is.</p><?php endif ?>
   <form method="post" class="actions">
     <?= csrf_field() ?>
     <button class="danger">Delete character</button>

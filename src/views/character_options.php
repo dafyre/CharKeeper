@@ -1,0 +1,1 @@
+<?php foreach ($characters as $option): ?><option value="<?= e($option['id']) ?>"<?= input('character') === (string) $option['id'] ? ' selected' : '' ?>><?= e($option['name']) ?> (<?= e(trim("Level {$option['level']} {$option['class']}")) ?>)</option><?php endforeach ?>

@@ -6,6 +6,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/rules.php';
 require dirname(__DIR__) . '/src/encounters.php';
 require dirname(__DIR__) . '/src/portraits.php';
+require dirname(__DIR__) . '/src/campaigns.php';
 
 $failures = 0;
 function check(string $what, mixed $actual, mixed $expected): void
@@ -104,6 +105,25 @@ foreach (['used up' => [1, 1], 'too low' => [3, 1], 'none high enough' => [4, nu
     }
 }
 check('rested start', starting_side(['slots' => $side['slots']] + $c, true)['slots'][1]['used'], 0);
+
+$inFight = fn(string $key, ?int $initiative, int $bonus): array => ['key' => $key, 'initiative' => $initiative, 'bonus' => $bonus];
+$order = fight_order(['c1' => $inFight('c1', 12, 1), 'c2' => $inFight('c2', null, 9), 'm1' => $inFight('m1', 12, 3), 'm2' => $inFight('m2', 20, 0)]);
+check('fight order', $order, ['m2', 'm1', 'c1']);
+check('next turn', step_turn($order, 'm2', 1, 1), ['m1', 1]);
+check('the round goes up at the end of the order', step_turn($order, 'c1', 1, 1), ['m2', 2]);
+check('fallen creatures are skipped', step_turn($order, 'c1', 1, 1, ['m2']), ['m1', 2]);
+check('back a turn', step_turn($order, 'm2', 2, -1), ['c1', 1]);
+check('no going back past the start', step_turn($order, 'm2', 1, -1), ['m2', 1]);
+check('everyone down still moves on', step_turn(['m1', 'm2'], 'm1', 1, 1, ['m1', 'm2']), ['m2', 1]);
+check('conditions', [condition_word(10, 10), condition_word(6, 10), condition_word(5, 10), condition_word(0, 10)], ['Unhurt', 'Hurt', 'Bloodied', 'Down']);
+$icon = ['key' => 'c1', 'mine' => true, 'map_x' => 5];
+$table = ['gm_mode' => false, 'round' => 1, 'turn' => 'c1'];
+check('move on your turn', can_move($table, $icon), true);
+check('not on another turn', can_move(['turn' => 'm1'] + $table, $icon), false);
+check('first placing is always allowed', can_move(['turn' => 'm1'] + $table, ['map_x' => null] + $icon), true);
+check('free to move outside a fight', can_move(['round' => 0, 'turn' => ''] + $table, $icon), true);
+check('not someone else’s icon', can_move(['round' => 0, 'turn' => ''] + $table, ['mine' => false] + $icon), false);
+check('GM mode moves anyone', can_move(['gm_mode' => true, 'turn' => 'm1'] + $table, ['mine' => false] + $icon), true);
 
 $portraits = array_merge(...array_values(PORTRAITS));
 $files = array_map(fn($file) => basename($file, '.webp'), glob(dirname(__DIR__) . '/public/assets/portraits/*.webp'));

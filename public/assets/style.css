@@ -199,6 +199,76 @@ summary { min-height: 2.75rem; line-height: 2.75rem; color: var(--accent); font-
 .chat-body { overflow-wrap: anywhere; }
 .chat-form { display: grid; grid-template-columns: 1fr auto; gap: .5rem; }
 
+/* Campaigns */
+.campaign-list { display: grid; gap: 1rem; align-items: start; margin-bottom: 1rem; }
+.campaign-list .lines { margin-bottom: 1rem; }
+.campaign-list .stack { margin: 0; }
+.invited { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.table-top { display: grid; gap: 1rem; align-items: start; }
+.table-top > * { min-width: 0; }
+.turn-head { align-items: center; margin-bottom: .5rem; }
+.turn-head h2 { margin: 0; }
+.order { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; }
+.order li { padding: .25rem .625rem; border: 1px solid var(--line); border-radius: 6px; overflow-wrap: anywhere; }
+.order .now { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+.order .now .muted { color: inherit; }
+.cast { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin: 0; padding: 0; }
+.cast li { display: flex; gap: .75rem; }
+.cast li > div { flex: 1; min-width: 0; }
+.cast h3 { margin: 0; overflow-wrap: anywhere; }
+.cast p { margin: 0; }
+.campaign-log .chat-log { max-height: 26rem; }
+.chat-log .note { width: auto; max-width: none; padding: 0 .75rem; background: none; color: var(--soft); }
+.chat-log .note .chat-from { display: inline; font-weight: 400; }
+.dice-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: .5rem; align-items: end; margin-top: .75rem; }
+.dice-form .check { grid-column: 1 / -1; }
+.inline-form, .map-upload { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.inline-form input { width: 6rem; }
+.map-upload label { flex: 0 1 26rem; min-width: 0; }
+.map-tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; }
+.turn-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.turn-bar:has(details[open]) { position: static; }
+.turn-bar h2 { margin: 0; overflow-wrap: anywhere; }
+.turn-bar details { flex: 1; }
+.starters { margin-bottom: 1rem; }
+.starters li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .25rem 0; }
+.starters li > input { width: 6rem; }
+.gm-list { list-style: none; margin: 0; padding: 0; }
+.gm-list > li { padding: .75rem 0 .25rem; border-top: 1px solid var(--line); }
+.gm-list > li:first-child { border-top: 0; padding-top: 0; }
+.gm-list > .now { margin: 0 -1rem; padding: .75rem 1rem .25rem; border-top: 0; background: var(--sunk); }
+.gm-line { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.gm-name { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
+.gm-hp { flex: 0 0 8.5rem; font-variant-numeric: tabular-nums; }
+.initiative { min-width: 2.25rem; padding: .125rem .25rem; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-weight: 700; text-align: center; }
+.gm-hp-form { flex: 1 1 19rem; display: grid; grid-template-columns: 1fr repeat(3, auto); gap: .25rem; }
+.gm-hp-form button { padding-inline: .625rem; }
+.gm-hp-form input { min-width: 0; }
+.gm-list details p { margin-bottom: .5rem; }
+.gm-list details form { margin-bottom: .75rem; }
+.gm-manage { display: flex; flex-wrap: wrap; gap: .5rem; }
+.players .actions { margin-top: .5rem; }
+.table-top textarea { margin-bottom: .5rem; }
+.campaign-more p { max-width: 65ch; }
+
+#map { display: block; width: 100%; height: auto; max-height: 85vh; border-radius: 6px; background: var(--sunk); }
+#map.placing { cursor: crosshair; }
+.icon-back { fill: var(--portrait); }
+.icon-ring { fill: none; stroke: #ffffff; }
+.icon.creature .icon-back { fill: #7c2230; }
+.icon.active .icon-ring { stroke: #ffd24a; }
+.icon-letter { fill: var(--on-portrait); font-weight: 700; text-anchor: middle; }
+.icon.creature .icon-letter { fill: #ffffff; }
+.icon-name { fill: #ffffff; stroke: #101a1c; paint-order: stroke; stroke-linejoin: round; font-weight: 700; text-anchor: middle; user-select: none; }
+.icon.movable { cursor: grab; touch-action: none; }
+.icon.movable:active { cursor: grabbing; }
+.placing .icon { pointer-events: none; }
+.icon:focus-visible { outline: none; }
+.icon:focus-visible .icon-ring { stroke: var(--accent); stroke-dasharray: 12 6; }
+.icon.hidden-icon { opacity: .55; }
+.icon.down { filter: grayscale(1); opacity: .6; }
+.map-tray { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .75rem 0 0; }
+
 /* Pips: spell slots and death saves */
 .pips { display: flex; flex-wrap: wrap; align-items: center; }
 .pip-label { min-width: 4.5rem; }
@@ -300,4 +370,6 @@ th:nth-child(2) { width: 4.5rem; }
   .sheet { grid-template-columns: 1.15fr 1fr; }
   .encounter-setup { grid-template-columns: 1fr 1fr; }
   .log-and-chat { grid-template-columns: 1fr 1.4fr; }
+  .campaign-list { grid-template-columns: 1fr 1fr; }
+  .table-top { grid-template-columns: 1.7fr 1fr; }
 }

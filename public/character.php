@@ -18,7 +18,9 @@ foreach ($c['spells'] as $spell) {
 }
 
 page_top($c['name'], $user, ['times.js', 'sheet.js']);
-?>
+if ($c['campaign_id'] !== null): ?>
+<p>Playing in <a href="campaign.php?id=<?= e($c['campaign_id']) ?>"><?= e(campaign_name($c['campaign_id'])) ?></a>. This copy has its own hit points, level and gear.</p>
+<?php endif ?>
 <div class="title-row sheet-title">
   <?= portrait_html($c['portrait'], $c['name']) ?>
   <div>
@@ -33,7 +35,7 @@ page_top($c['name'], $user, ['times.js', 'sheet.js']);
   <a class="button" href="edit.php?id=<?= e($c['id']) ?>">Edit</a>
 </div>
 
-<section class="panel vitals" id="vitals" aria-label="Hit points"><?php require "$views/vitals.php" ?></section>
+<section class="panel vitals" id="vitals"<?php if ($c['campaign_id'] !== null): ?> data-shared="<?= e($c['id']) ?>"<?php endif ?> aria-label="Hit points"><?php require "$views/vitals.php" ?></section>
 <p id="play-status" class="play-status" role="status"></p>
 
 <dl class="quick">

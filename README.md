@@ -4,10 +4,11 @@ A web app for keeping track of fifth edition D&D characters. Plain PHP, HTML, CS
 
 - **Accounts.** Each person signs in and sees only their own characters.
 - **Character sheet.** Type in ability scores, level and proficiencies. Modifiers, saves, skills, initiative, passive Perception, attack bonuses and spell save DC are worked out for you.
-- **Portraits.** Pick from 54 fantasy portraits for each character, or upload your own picture and crop it to 320 by 320 pixels. Uploads are kept in the database. Only you can see yours, apart from an opponent you fight with that character. See [Portrait credits](#portrait-credits).
+- **Portraits.** Pick from 54 fantasy portraits for each character, or upload your own picture and crop it to 320 by 320 pixels. Uploads are kept in the database. Only you can see yours, apart from an opponent you fight with that character and the players in a campaign it's in. See [Portrait credits](#portrait-credits).
 - **Play controls.** Damage, healing, temporary hit points, hit dice, death saves, spell slots, coins and long rests, all from the sheet.
 - **Roll log.** Record attack rolls, damage, saving throws and death saves. Type in what your own dice show, or let CharKeeper roll.
 - **Encounters.** Challenge another player and fight it out turn by turn, each on your own device with your own account, with a chat beside the fight. Or play both sides with two of your own characters. The fight ends when one drops to 0 hit points. Attacks, spells and spell slots come from their sheets, and the sheets themselves don't change.
+- **Campaigns.** Run a story with other players. Each character joins as a copy, so one character can be in several stories. GM mode opens in its own browser tab, with turn order, hit points, creatures, notes and dice. Players move their icons on a map the GM uploads.
 - **Everything else.** Attacks, spells, inventory, features and notes.
 
 ## Set up
@@ -61,6 +62,23 @@ In an encounter, CharKeeper doesn't limit what fits in a turn, so extra attacks 
 3. You can act on your own turn. Between turns you can still chat and enter reactions. Both pages keep themselves up to date.
 
 An undo needs the other player's agreement. CharKeeper rolls the defender's saving throws. For anything else you can type in your own dice, and the log shows both players what was typed in. Hit points can be adjusted by either player at any time, which the log shows too, so it relies on some trust, as at a table.
+
+### Campaigns
+
+Whoever starts a campaign picks one of their characters to be its GM, and a campaign always has at least one. Players are invited by username from GM mode, and join with a copy of a character.
+
+| | Players | Players with GM mode | GMs |
+| --- | --- | --- | --- |
+| See the scene, party, map and table log, send messages, roll dice | Yes | Yes | Yes |
+| Move icons on the map | Their own, on their turn | Any | Any |
+| Run fights, change hit points, add creatures, write the scene and GM notes | | Yes | Yes |
+| Upload or remove the map, invite and remove players, choose who has GM mode or is a GM | | | Yes |
+
+A player can put their icon on the map at any time. While a fight is on, they can then move it only on their own turn. Without a fight there are no turns, so they can move it freely. CharKeeper doesn't measure distances. Creatures can be hidden, which keeps them out of everything players see.
+
+Maps are JPEG, PNG or WebP pictures. The browser shrinks big ones to fit in 2 MB. A new map replaces the old one.
+
+When someone leaves, or a campaign is deleted, its characters move to their players' own lists with everything they gained.
 
 ## Layout
 

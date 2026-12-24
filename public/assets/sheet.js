@@ -100,3 +100,25 @@ function showStatus(message, isError) {
   statusLine.textContent = message;
   statusLine.classList.toggle('is-error', isError);
 }
+
+// A GM can change the hit points of a character in a campaign, so keep those up to date.
+const shared = document.getElementById('vitals').dataset.shared;
+const lastSeen = {};
+
+async function checkSheet() {
+  if (document.hidden) return;
+  try {
+    const response = await fetch(`play.php?id=${shared}`, { headers: { Accept: 'application/json' } });
+    if (!response.ok) return;
+    const changed = {};
+    for (const [part, html] of Object.entries((await response.json()).html)) {
+      if (lastSeen[part] !== html) changed[part] = html;
+      lastSeen[part] = html;
+    }
+    if (Object.keys(changed).length) redraw(changed, false);
+  } catch {
+    // Offline for a moment. The next check will do.
+  }
+}
+
+if (shared) setInterval(() => { queue = queue.then(checkSheet); }, 4000);

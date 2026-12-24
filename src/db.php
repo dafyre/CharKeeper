@@ -49,9 +49,12 @@ function query(string $sql, array $params = []): PDOStatement
     return $stmt;
 }
 
-/** Run $work inside a transaction and return its result. */
+/** Run $work inside a transaction and return its result. Inside another transaction, it becomes part of that one. */
 function transaction(callable $work): mixed
 {
+    if (db()->inTransaction()) {
+        return $work();
+    }
     db()->beginTransaction();
     try {
         $result = $work();
