@@ -27,7 +27,7 @@ page_top("GM: {$campaign['name']}", $user, ['times.js', 'live.js', 'map.js']);
 ?>
 <p id="live-status" class="play-status" role="status"></p>
 <?= $live ?>
-<?php if ($campaign['is_gm']): // outside the live part, which would lose the chosen file ?>
+<?php // Outside the live part, which would lose the chosen file. ?>
 <section class="panel">
   <h2>Upload a map</h2>
   <form class="map-upload" id="map-form" method="post" action="gm.php?id=<?= e($id) ?>" enctype="multipart/form-data" data-key="map-upload">
@@ -35,8 +35,7 @@ page_top("GM: {$campaign['name']}", $user, ['times.js', 'live.js', 'map.js']);
     <label>Picture (JPEG, PNG or WebP)<input type="file" name="picture" accept="image/jpeg,image/png,image/webp" required data-max-bytes="<?= MAX_MAP_BYTES ?>" data-max-side="<?= MAX_MAP_SIDE ?>"></label>
     <button name="do" value="map">Upload map</button>
   </form>
-  <p class="muted roll-hint">A new map replaces the old one and takes every icon off it. Only GMs can upload maps.</p>
+  <p class="muted roll-hint">A new map replaces the old one and takes every icon off it. Anyone in GM mode can upload one.</p>
 </section>
-<?php endif ?>
 <?php
 page_bottom();

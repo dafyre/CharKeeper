@@ -6,8 +6,8 @@ declare(strict_types=1);
 // A character joins as a copy, a full sheet with campaign_id set, so one character can
 // be in several stories. Three kinds of people see a campaign:
 //   players   see the scene, the party, the map and the shared log
-//   GM mode   players a GM has let in: they can also run the game in gm.php
-//   GMs       players with a character marked as GM: they also manage players and the map picture
+//   GM mode   players a GM has let in: they can also run the game and change the map in gm.php
+//   GMs       players with a character marked as GM: they also manage players
 
 const CAMPAIGN_LOG_SHOWN = 100;
 const MAX_CREATURES = 60;            // in one campaign

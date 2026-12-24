@@ -59,11 +59,9 @@ $groups = [
     <label>Icon size<select name="size"><?php foreach (ICON_SIZES as $size => $label): ?><option value="<?= $size ?>"<?= $size === $campaign['map']['icon_size'] ? ' selected' : '' ?>><?= $label ?></option><?php endforeach ?></select></label>
     <button name="do" value="icon_size">Change</button>
   </form>
-  <?php if ($campaign['is_gm']): ?>
   <details data-key="map-remove"><summary>Remove map</summary><?php $form('map-remove') ?><button name="do" value="map_remove" class="danger">Remove map and icons</button></form></details>
-  <?php endif ?>
 </div>
-<?php elseif ($campaign['is_gm']): ?>
+<?php else: ?>
 <p class="muted">No map yet. <a href="#map-form">Upload a map</a> for everyone to place their icons on.</p>
 <?php endif ?>
 
