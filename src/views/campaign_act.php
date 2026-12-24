@@ -46,7 +46,7 @@ if ($sheet['current_hp'] === 0): ?>
   <label class="for-attack">Your d20<input type="number" name="d20" min="1" max="20" inputmode="numeric" placeholder="Roll for me"></label>
   <label class="wide for-spell">Effect<select name="effect" data-keep><?php $options(['heal' => 'Heals the target'] + SPELL_EFFECTS, '', $healsFirst ? 'heal' : 'half') ?></select></label>
   <label class="for-spell for-save">Their save<select name="save" data-keep><?php $options(ABILITIES, '', 'dex') ?></select></label>
-  <label><span class="for-attack">Your damage dice</span><span class="not-attack">Total on your dice</span><input name="amount" maxlength="30" placeholder="Roll for me"></label>
+  <label><span class="for-attack">Your damage dice</span><span class="not-attack">Total with bonus</span><input name="amount" maxlength="30" placeholder="Roll for me"></label>
   <button name="do" value="act" class="primary"><span class="for-attack">Attack</span><span class="for-spell">Cast</span><span class="for-item">Use</span></button>
   <p class="muted act-hint for-attack">Type what your dice show and CharKeeper adds your bonuses, or leave them blank to roll here.</p>
   <details data-key="act-more" class="not-item">

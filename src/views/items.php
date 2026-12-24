@@ -12,7 +12,7 @@ if ($c['items']): ?>
       <?php if (count($targets) > 1): ?>
       <label>Use on<select name="target" id="item-target-<?= $itemId ?>"><?php foreach ($targets as $targetId => $name): ?><option value="<?= e($targetId) ?>"><?= e($name) ?><?= $targetId === $c['id'] ? ' (self)' : '' ?></option><?php endforeach ?></select></label>
       <?php endif ?>
-      <label>Your dice total<input name="rolled" id="item-rolled-<?= $itemId ?>" maxlength="30" placeholder="Roll for me"></label>
+      <label>Total with bonus<input name="rolled" id="item-rolled-<?= $itemId ?>" maxlength="30" placeholder="Roll for me"></label>
       <button name="do" value="use:<?= $itemId ?>" id="item-use-<?= $itemId ?>">Use<span class="sr"> <?= e($item['name']) ?></span></button>
     </form>
     <?php endif ?>
