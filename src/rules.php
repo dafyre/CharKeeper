@@ -139,12 +139,33 @@ function derived_stats(array $c): array
 
 function damage_bonus(array $attack, array $derived): int
 {
-    return $derived['mods'][$attack['ability']] + $attack['bonus'];
+    // Spell damage doesn't normally include the ability modifier.
+    return empty($attack['is_spell']) ? $derived['mods'][$attack['ability']] + $attack['bonus'] : 0;
 }
 
 function attack_bonus(array $attack, array $derived): int
 {
-    return damage_bonus($attack, $derived) + ($attack['proficient'] ? $derived['prof'] : 0);
+    return $derived['mods'][$attack['ability']] + $attack['bonus'] + ($attack['proficient'] ? $derived['prof'] : 0);
+}
+
+function spell_attack(string $name, string $ability, string $damage = '', string $notes = ''): array
+{
+    return ['name' => $name, 'ability' => $ability, 'proficient' => 1, 'bonus' => 0, 'damage' => $damage, 'notes' => $notes, 'is_spell' => true];
+}
+
+/** The character's own attacks: weapons by id, then spells that use an attack roll as "spell-id". */
+function own_attacks(array $c): array
+{
+    $attacks = array_column($c['attacks'], null, 'id');
+    if ($c['spell_ability']) {
+        foreach ($c['spells'] as $spell) {
+            if ($spell['attack_roll']) {
+                $kind = $spell['level'] ? "Level {$spell['level']} spell" : 'Cantrip';
+                $attacks["spell-{$spell['id']}"] = spell_attack($spell['name'], $c['spell_ability'], $spell['damage'], $kind);
+            }
+        }
+    }
+    return $attacks;
 }
 
 /** Attacks anyone can make, for when the weapon isn't saved on the sheet. All count as proficient. */
@@ -158,7 +179,7 @@ function general_attacks(array $c): array
         'unarmed' => $attack('Unarmed strike', 'str', '1'),
     ];
     if ($c['spell_ability']) {
-        $attacks['spell'] = $attack('Spell attack', $c['spell_ability']);
+        $attacks['spell'] = spell_attack('Spell attack', $c['spell_ability']);
     }
     return $attacks;
 }

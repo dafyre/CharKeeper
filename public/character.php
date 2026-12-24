@@ -8,6 +8,7 @@ if ($c === null) {
     fail(404, 'Character not found', 'It may have been deleted, or it belongs to someone else.');
 }
 $stats = derived_stats($c);
+$ownAttacks = own_attacks($c);
 $rolls = list_rolls($c['id'], RECENT_ROLLS + 1);
 $views = dirname(__DIR__) . '/src/views';
 
@@ -69,13 +70,13 @@ page_top($c['name'], $user, ['times.js', 'sheet.js']);
   </section>
 
   <div class="column">
-  <?php if ($c['attacks']): ?>
+  <?php if ($ownAttacks): ?>
     <section class="panel">
       <h2>Attacks</h2>
       <table>
         <thead><tr><th>Name</th><th>To hit</th><th>Damage</th></tr></thead>
         <tbody>
-        <?php foreach ($c['attacks'] as $attack): [$hit, $damage] = attack_line($attack, $stats); ?>
+        <?php foreach ($ownAttacks as $attack): [$hit, $damage] = attack_line($attack, $stats); ?>
           <tr>
             <td><?= e($attack['name']) ?><?php if ($attack['notes'] !== ''): ?><small><?= e($attack['notes']) ?></small><?php endif ?></td>
             <td><b><?= $hit ?></b></td>

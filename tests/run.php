@@ -43,6 +43,13 @@ check('spell save DC', $stats['spell_dc'], 12);
 check('spell attack', $stats['spell_attack'], 4);
 check('attack', attack_line(['ability' => 'dex', 'proficient' => 1, 'bonus' => 1, 'damage' => '1d6'], $stats), ['+8', '1d6+5']);
 check('general attacks', array_map(fn($a) => attack_bonus($a, $stats), general_attacks($rogue)), ['melee' => 2, 'ranged' => 7, 'unarmed' => 2, 'spell' => 4]);
+$spells = [
+    ['id' => 7, 'name' => 'Fire Bolt', 'level' => 0, 'attack_roll' => 1, 'damage' => '2d10'],
+    ['id' => 8, 'name' => 'Shield', 'level' => 1, 'attack_roll' => 0, 'damage' => ''],
+];
+$own = own_attacks(['attacks' => [['id' => 3, 'name' => 'Dagger']], 'spells' => $spells] + $rogue);
+check('attack spells join weapons', array_keys($own), [3, 'spell-7']);
+check('spell damage has no modifier', attack_line($own['spell-7'], $stats), ['+4', '2d10']);
 check('unskilled attack', attack_line(['ability' => 'str', 'proficient' => 0, 'bonus' => 0, 'damage' => '1d4'], $stats), ['−1', '1d4−1']);
 
 $c = ['current_hp' => 10, 'max_hp' => 20, 'temp_hp' => 4, 'hit_dice_used' => 3, 'death_successes' => 1, 'death_failures' => 2];

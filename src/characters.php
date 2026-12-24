@@ -64,7 +64,7 @@ function find_character(int $userId, int $id): ?array
     $c['skills'] = query('SELECT skill, rank_value FROM character_skills WHERE character_id = ?', [$id])->fetchAll(PDO::FETCH_KEY_PAIR);
     $c['attacks'] = query('SELECT id, name, ability, proficient, bonus, damage, notes FROM attacks WHERE character_id = ? ORDER BY id', [$id])->fetchAll();
     $c['items'] = query('SELECT name, quantity, notes FROM items WHERE character_id = ? ORDER BY id', [$id])->fetchAll();
-    $c['spells'] = query('SELECT name, level, prepared, notes FROM spells WHERE character_id = ? ORDER BY level, name', [$id])->fetchAll();
+    $c['spells'] = query('SELECT id, name, level, prepared, attack_roll, damage, notes FROM spells WHERE character_id = ? ORDER BY level, name', [$id])->fetchAll();
     $c['slots'] = [];
     foreach (query('SELECT level, total, used FROM spell_slots WHERE character_id = ? ORDER BY level', [$id]) as $slot) {
         $c['slots'][(int) $slot['level']] = ['total' => (int) $slot['total'], 'used' => (int) $slot['used']];
@@ -170,6 +170,8 @@ function read_character_form(array $post): array
             'name'     => $name,
             'level'    => read_number(input('level', $row), "The level of “{$name}”", 0, 9, 0, $errors),
             'prepared' => isset($row['prepared']) ? 1 : 0,
+            'attack_roll' => isset($row['attack_roll']) ? 1 : 0,
+            'damage'   => read_text(input('damage', $row), "Damage for “{$name}”", 30, $errors),
             'notes'    => read_text(input('notes', $row), "The note for “{$name}”", 255, $errors),
         ];
     }
@@ -237,7 +239,10 @@ function save_character(int $userId, ?int $id, array $c): ?int
             query('INSERT INTO items (character_id, name, quantity, notes) VALUES (?, ?, ?, ?)', [$id, $item['name'], $item['quantity'], $item['notes']]);
         }
         foreach ($c['spells'] as $s) {
-            query('INSERT INTO spells (character_id, name, level, prepared, notes) VALUES (?, ?, ?, ?, ?)', [$id, $s['name'], $s['level'], $s['prepared'], $s['notes']]);
+            query(
+                'INSERT INTO spells (character_id, name, level, prepared, attack_roll, damage, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                [$id, $s['name'], $s['level'], $s['prepared'], $s['attack_roll'], $s['damage'], $s['notes']]
+            );
         }
         foreach ($c['slots'] as $level => $slot) {
             query(

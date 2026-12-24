@@ -31,8 +31,10 @@ $spellRow = function (string|int $i, array $row): void { ?>
   <li class="row spell-row">
     <label class="wide">Name<input name="spells[<?= $i ?>][name]" value="<?= e($row['name']) ?>" maxlength="80"></label>
     <label>Level<select name="spells[<?= $i ?>][level]"><?php for ($l = 0; $l <= 9; $l++): ?><option value="<?= $l ?>"<?= $l === (int) $row['level'] ? ' selected' : '' ?>><?= $l ?: 'Cantrip' ?></option><?php endfor ?></select></label>
+    <label>Damage dice<input name="spells[<?= $i ?>][damage]" value="<?= e($row['damage']) ?>" maxlength="30" placeholder="1d10"></label>
     <label class="wide">Notes<input name="spells[<?= $i ?>][notes]" value="<?= e($row['notes']) ?>" maxlength="255"></label>
     <label class="check"><input type="checkbox" name="spells[<?= $i ?>][prepared]" value="1" <?= $row['prepared'] ? 'checked' : '' ?>>Prepared</label>
+    <label class="check"><input type="checkbox" name="spells[<?= $i ?>][attack_roll]" value="1" <?= $row['attack_roll'] ? 'checked' : '' ?>>Attack roll</label>
     <button type="button" class="quiet remove">Remove</button>
   </li>
 <?php };
@@ -133,7 +135,8 @@ $repeater = function (string $key, string $singular, callable $drawRow, array $b
     <?php endfor ?>
       <button type="button" id="fill-slots">Fill for class and level</button>
     </div>
-    <?php $repeater('spells', 'spell', $spellRow, ['name' => '', 'level' => 0, 'prepared' => 0, 'notes' => '']) ?>
+    <p class="muted">Spells with “Attack roll” ticked are listed with your attacks. Untick it for spells like Shield or Fireball.</p>
+    <?php $repeater('spells', 'spell', $spellRow, ['name' => '', 'level' => 0, 'prepared' => 0, 'attack_roll' => 1, 'damage' => '', 'notes' => '']) ?>
   </fieldset>
 
   <fieldset class="panel">

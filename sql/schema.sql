@@ -118,6 +118,8 @@ CREATE TABLE spells (
     name         VARCHAR(80)      NOT NULL,
     level        TINYINT UNSIGNED NOT NULL DEFAULT 0,
     prepared     TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    attack_roll  TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    damage       VARCHAR(30)      NOT NULL DEFAULT '',
     notes        VARCHAR(255)     NOT NULL DEFAULT '',
     FOREIGN KEY (character_id) REFERENCES characters (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

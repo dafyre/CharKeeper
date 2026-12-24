@@ -3,9 +3,10 @@ declare(strict_types=1);
 
 // Brings an older database up to date. To change the tables: edit
 // sql/schema.sql, add sql/upgrades/N.sql with the same change, and set
-// SCHEMA_VERSION to N. Upgrades must be safe to run twice.
+// SCHEMA_VERSION to N. Upgrades must be safe to run twice: use IF NOT EXISTS for
+// tables, and one ALTER TABLE per table for columns (a repeat is skipped).
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 /** Split an .sql file into statements. Our files have no semicolons inside a statement. */
 function sql_statements(string $file): array
@@ -41,7 +42,13 @@ function upgrade_database(): void
     try {
         for ($version = schema_version() + 1; $version <= SCHEMA_VERSION; $version++) {
             foreach (sql_statements(dirname(__DIR__) . "/sql/upgrades/$version.sql") as $statement) {
-                db()->exec($statement);
+                try {
+                    db()->exec($statement);
+                } catch (PDOException $e) {
+                    if (($e->errorInfo[1] ?? null) !== 1060) { // 1060: the column is already there
+                        throw $e;
+                    }
+                }
             }
             set_schema_version($version);
         }
