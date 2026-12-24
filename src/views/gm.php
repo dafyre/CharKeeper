@@ -5,6 +5,7 @@ $creatureFields = function (array $f) { ?>
     <label class="wide">Name<input name="name" maxlength="70" required value="<?= e($f['name'] ?? '') ?>"></label>
     <label>Armor class<input type="number" name="armor_class" min="0" max="99" required value="<?= e($f['armor_class'] ?? 10) ?>"></label>
     <label>Initiative bonus<input type="number" name="initiative_bonus" min="-20" max="20" value="<?= e($f['initiative_bonus'] ?? 0) ?>"></label>
+    <label>Save bonus<input type="number" name="save_bonus" min="-20" max="20" value="<?= e($f['save_bonus'] ?? 0) ?>"></label>
 <?php };
 $fighting = array_map(fn($key) => $fighters[$key], $order);
 $idle = array_filter($fighters, fn($f) => $campaign['round'] === 0 || $f['initiative'] === null);
@@ -50,6 +51,15 @@ $groups = [
   </details>
 <?php endif ?>
 </section>
+
+<?php if ($campaign['round'] && $current !== null && $current['is_character']): ?>
+<section class="panel">
+  <details data-key="act-for">
+    <summary>Attack or cast a spell for <?= e($current['name']) ?></summary>
+    <?php require __DIR__ . '/campaign_act.php' ?>
+  </details>
+</section>
+<?php endif ?>
 
 <?php // The map takes most of the width of the screen, above the lists and the log. ?>
 <?php if ($campaign['map']): require __DIR__ . '/campaign_map.php'; ?>

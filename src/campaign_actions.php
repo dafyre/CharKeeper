@@ -6,7 +6,7 @@ declare(strict_types=1);
 // Who can do what. The checks are here, not in the pages, which only leave out buttons that wouldn't work.
 const CAMPAIGN_ACTIONS = [
     'join' => 'invited', 'decline' => 'invited',
-    'say' => 'player', 'roll' => 'player', 'bring' => 'player', 'leave' => 'player', 'move' => 'player', 'next' => 'player',
+    'say' => 'player', 'roll' => 'player', 'bring' => 'player', 'leave' => 'player', 'move' => 'player', 'next' => 'player', 'act' => 'player',
     'scene' => 'gm_mode', 'gm_notes' => 'gm_mode', 'start_fight' => 'gm_mode', 'end_fight' => 'gm_mode', 'back' => 'gm_mode',
     'initiative' => 'gm_mode', 'sit_out' => 'gm_mode', 'damage' => 'gm_mode', 'heal' => 'gm_mode', 'temp' => 'gm_mode',
     'creature_add' => 'gm_mode', 'creature_save' => 'gm_mode', 'creature_show' => 'gm_mode', 'creature_hide' => 'gm_mode',
@@ -52,6 +52,7 @@ function campaign_action(int $userId, int $id, array $post, array $files = []): 
             'scene'           => save_campaign_text($campaign, 'scene', 'The scene', $post),
             'gm_notes'        => save_campaign_text($campaign, 'gm_notes', 'The GM notes', $post),
             'start_fight'     => start_fight($campaign, $post),
+            'act'             => act_in_fight($campaign, $post),
             'next', 'back'    => move_turn($campaign, $action, $post),
             'end_fight'       => end_fight($campaign),
             'initiative'      => set_initiative($campaign, $post),
@@ -319,6 +320,19 @@ function change_hit_points(array $campaign, string $effect, array $post): string
         throw new InvalidArgumentException('Enter an amount, such as 7 or 2d6+3.');
     }
     $amount = max(0, min(9999, roll_dice($dice, false)));
+    $after = apply_hit_points($f, $effect, $amount);
+    $message = match ($effect) {
+        'damage' => "{$f['name']} takes $amount damage" . ($after['current_hp'] === 0 ? ' and is down.' : '.'),
+        'heal'   => "{$f['name']} heals $amount.",
+        'temp'   => "{$f['name']} has $amount temporary hit points.",
+    };
+    add_campaign_log($campaign['id'], null, $message, $f['hidden']);
+    return $message;
+}
+
+/** Damage or heal a character or creature. Returns their hit points afterwards. */
+function apply_hit_points(array $f, string $effect, int $amount): array
+{
     // Read again under a lock, because the player may be changing the same sheet.
     $table = $f['is_character'] ? 'characters' : 'campaign_creatures';
     $columns = 'current_hp, max_hp, temp_hp' . ($f['is_character'] ? ', death_successes, death_failures' : '');
@@ -332,13 +346,7 @@ function change_hit_points(array $campaign, string $effect, array $post): string
         'temp'   => ['temp_hp' => $amount] + $now,
     };
     update_fighter($f, array_intersect_key($after, $now));
-    $message = match ($effect) {
-        'damage' => "{$f['name']} takes $amount damage" . ($after['current_hp'] === 0 ? ' and is down.' : '.'),
-        'heal'   => "{$f['name']} heals $amount.",
-        'temp'   => "{$f['name']} has $amount temporary hit points.",
-    };
-    add_campaign_log($campaign['id'], null, $message, $f['hidden']);
-    return $message;
+    return $after;
 }
 
 // Fights
@@ -384,7 +392,8 @@ function set_turn(array $campaign, string $turn, int $round): string
     return $message;
 }
 
-function move_turn(array $campaign, string $action, array $post): string
+/** Stops with a message unless this user can act for whoever's turn it is, and the form was made during that turn. */
+function require_turn(array $campaign, array $post): void
 {
     if ($campaign['round'] === 0) {
         throw new InvalidArgumentException('No fight is on.');
@@ -396,6 +405,117 @@ function move_turn(array $campaign, string $action, array $post): string
     if (!$campaign['gm_mode'] && !($campaign['fighters'][$campaign['turn']]['mine'] ?? false)) {
         throw new InvalidArgumentException('It isn’t your turn.');
     }
+}
+
+/**
+ * Attack or cast a spell with the character whose turn it is. The rules are the same as in
+ * encounters.php, with the character as side 0 and the target as side 1.
+ */
+function act_in_fight(array $campaign, array $post): string
+{
+    require_turn($campaign, $post);
+    $actor = $campaign['fighters'][$campaign['turn']];
+    if (!$actor['is_character']) {
+        throw new InvalidArgumentException('Creatures don’t have attacks saved. Use Damage on whoever they hit.');
+    }
+    $target = $campaign['fighters'][input('target', $post)] ?? null;
+    if ($target === null || $target['initiative'] === null || ($target['hidden'] && !$campaign['gm_mode'])) {
+        throw new InvalidArgumentException('Choose a target who is in the fight.');
+    }
+    [$kind, $which] = explode(':', input('what', $post), 2) + [1 => ''];
+    $effect = input('effect', $post);
+    if ($target['key'] === $actor['key'] && !($kind === 'spell' && in_array($effect, ['heal', 'none'], true))) {
+        throw new InvalidArgumentException('Choose someone else to attack.');
+    }
+
+    // The player may be changing the same sheet, so lock it before reading what's left.
+    $now = query('SELECT current_hp FROM characters WHERE id = ? FOR UPDATE', [$actor['id']])->fetch();
+    if (!$now || $now['current_hp'] === 0) {
+        throw new InvalidArgumentException("{$actor['name']} is down and can’t act.");
+    }
+    $c = find_character($actor['user_id'], $actor['id']);
+    $slots = [];
+    if (input('slot', $post) !== 'none') { // 'none' is for a spell whose slot is already spent, such as on its next target
+        foreach (query('SELECT level, total, used FROM spell_slots WHERE character_id = ? ORDER BY level FOR UPDATE', [$c['id']]) as $slot) {
+            $slots[$slot['level']] = ['total' => $slot['total'], 'used' => $slot['used']];
+        }
+    }
+    $fighters = [$c, $target['is_character'] ? $target : creature_as_fighter($target)];
+    $side = fn(array $f): array => ['current_hp' => $f['current_hp'], 'max_hp' => $f['max_hp'], 'temp_hp' => $f['temp_hp'], 'slots' => []];
+    $state = ['turn' => 0, 'sides' => [['slots' => $slots] + $side($c), $side($target)]];
+    $form = ['slot' => input('slot', $post) === 'none' ? '' : input('slot', $post), 'mode' => input('mode', $post)];
+
+    if ($kind === 'attack') {
+        foreach (['d20', 'extra', 'extra_damage'] as $field) {
+            $form[$field] = input($field, $post);
+        }
+        [$event, $state] = encounter_attack($fighters, $state, ['attack' => $which, 'damage' => input('amount', $post)] + $form);
+        if ($event['amount'] !== null && input('amount', $post) !== '') {
+            // Here a typed amount is what the dice showed, so the attack's own bonus still has to go on.
+            $attack = own_attacks($c)[$which] ?? general_attacks($c)[$which];
+            $event['amount'] = max(0, $event['amount'] + damage_bonus($attack, derived_stats($c)));
+        }
+        $event['by_hand'] = by_hand($post, ['d20' => 'd20', 'extra' => 'extra to hit', 'amount' => 'damage dice', 'extra_damage' => 'extra damage']);
+    } elseif ($kind === 'spell') {
+        if ($c['spell_ability'] === null) {
+            throw new InvalidArgumentException("Choose a spellcasting ability on {$c['name']}’s sheet first.");
+        }
+        // The save is the target's roll, so the caster can't type it in.
+        [$event, $state] = encounter_spell($fighters, $state, [
+            'spell' => $which, 'effect' => $effect, 'save' => input('save', $post), 'amount' => input('amount', $post),
+            'extra' => (string) ($target['is_character'] ? 0 : $target['save_bonus']),
+        ] + $form);
+        $event['by_hand'] = by_hand($post, ['amount' => 'amount']);
+    } else {
+        throw new InvalidArgumentException('Choose an attack or a spell.');
+    }
+
+    if ($event['slot'] !== null) {
+        query('UPDATE spell_slots SET used = ? WHERE character_id = ? AND level = ?', [$state['sides'][0]['slots'][$event['slot']]['used'], $c['id'], $event['slot']]);
+    }
+    $after = $event['amount'] === null ? null : apply_hit_points($target, $event['effect'], $event['amount']);
+    $message = act_message($event, $c['name'], $target['name'], $after);
+    add_campaign_log($campaign['id'], $campaign['user_id'], $message, $target['hidden']);
+    return $message;
+}
+
+/** Enough of a sheet for a creature to be a target. save_bonus is added to its saving throws separately. */
+function creature_as_fighter(array $creature): array
+{
+    $scores = array_fill_keys(array_map(fn($a) => "score_$a", array_keys(ABILITIES)), 10);
+    return $creature + $scores + ['level' => 1, 'saves' => [], 'skills' => [], 'spell_ability' => null];
+}
+
+/** What happened, for the table log. Leaves out a creature's armor class, which players don't get to see. */
+function act_message(array $event, string $actor, string $target, ?array $after): string
+{
+    $roll = $event['roll'];
+    $total = $roll === null ? 0 : $roll['natural_roll'] + $roll['modifier'];
+    if ($event['type'] === 'attack') {
+        $message = "$actor attacks $target with {$event['label']}: $total ({$roll['natural_roll']}" . ($roll['modifier'] ? ' ' . signed($roll['modifier']) : '') . '), '
+            . strtolower(outcome_label('attack', (bool) $roll['outcome'], $roll['natural_roll']));
+    } else {
+        $message = "$actor casts {$event['label']}" . ($actor === $target ? '' : " on $target");
+        if ($roll !== null) {
+            $message .= ": $target " . ($roll['outcome'] ? 'makes' : 'fails') . " the DC {$roll['target']} " . ABILITIES[$roll['ability']] . " save with $total";
+        }
+    }
+    if ($event['amount'] !== null) {
+        $message .= ($event['type'] === 'spell' && $roll === null ? ': ' : ', ') . ($event['effect'] === 'heal' ? "heals {$event['amount']}" : "{$event['amount']} damage");
+    }
+    $message .= '.';
+    if ($after !== null && $event['effect'] === 'damage' && $after['current_hp'] === 0) {
+        $message .= " $target is down.";
+    }
+    if ($event['slot'] !== null) {
+        $message .= " Used a level {$event['slot']} slot.";
+    }
+    return $message . ($event['by_hand'] ? ' Typed in: ' . implode(', ', $event['by_hand']) . '.' : '');
+}
+
+function move_turn(array $campaign, string $action, array $post): string
+{
+    require_turn($campaign, $post);
     [$turn, $round] = step_turn(fight_order($campaign['fighters']), $campaign['turn'], $campaign['round'], $action === 'next' ? 1 : -1, fallen_creatures($campaign));
     $message = set_turn($campaign, $turn, $round);
     return $campaign['gm_mode'] ? $message : 'Turn ended.'; // the next one may be hidden from players
@@ -462,6 +582,7 @@ function read_creature(array $post): array
         'name'             => campaign_text($post, 'name', 'The creature’s name', 70, true),
         'armor_class'      => play_number($post, 'armor_class', 'the armor class', 0, 99),
         'initiative_bonus' => input('initiative_bonus', $post) === '' ? 0 : play_number($post, 'initiative_bonus', 'the initiative bonus', -20, 20),
+        'save_bonus'       => input('save_bonus', $post) === '' ? 0 : play_number($post, 'save_bonus', 'the saving throw bonus', -20, 20),
         'notes'            => campaign_text($post, 'notes', 'The creature’s notes', 500),
     ];
 }
@@ -488,8 +609,8 @@ function add_creatures(array $campaign, array $post): string
         }
         $hp = max(1, roll_dice($dice, false));
         query(
-            'INSERT INTO campaign_creatures (campaign_id, name, armor_class, initiative_bonus, notes, max_hp, current_hp, hidden) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [$campaign['id'], $name, $creature['armor_class'], $creature['initiative_bonus'], $creature['notes'], $hp, $hp, (int) isset($post['hidden'])]
+            'INSERT INTO campaign_creatures (campaign_id, name, armor_class, initiative_bonus, save_bonus, notes, max_hp, current_hp, hidden) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$campaign['id'], $name, $creature['armor_class'], $creature['initiative_bonus'], $creature['save_bonus'], $creature['notes'], $hp, $hp, (int) isset($post['hidden'])]
         );
     }
     return $count === 1 ? "Added $name." : "Added $count creatures.";

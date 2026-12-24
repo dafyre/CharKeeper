@@ -276,6 +276,7 @@ CREATE TABLE campaign_creatures (
     current_hp       SMALLINT UNSIGNED NOT NULL DEFAULT 1,
     temp_hp          SMALLINT UNSIGNED NOT NULL DEFAULT 0,
     initiative_bonus TINYINT           NOT NULL DEFAULT 0,
+    save_bonus       TINYINT           NOT NULL DEFAULT 0, -- one for every saving throw
     notes            VARCHAR(500)      NOT NULL DEFAULT '',
     hidden           TINYINT UNSIGNED  NOT NULL DEFAULT 0,
     initiative       SMALLINT          NULL,

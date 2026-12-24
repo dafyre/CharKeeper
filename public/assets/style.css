@@ -276,6 +276,12 @@ main:has(.map-panel) > #live-status:not(:empty) { position: fixed; top: auto; bo
 .icon:focus-visible .icon-ring { stroke: var(--accent); stroke-dasharray: 12 6; }
 .icon.hidden-icon { opacity: .55; }
 .icon.down { filter: grayscale(1); opacity: .6; }
+.act-form { margin-top: 1rem; }
+.act-form details, .act-hint { grid-column: 1 / -1; margin: 0; }
+.act-form details > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: .75rem; }
+/* Spells without an attack roll need a save or an effect. The rest need a d20. */
+.act-form:not(:has(option[value^="spell:"]:checked)) .for-spell, .act-form:has(option[value^="spell:"]:checked) .for-attack { display: none; }
+.act-form:has([name="effect"] :is([value="heal"], [value="damage"], [value="none"]):checked) .for-save { display: none; }
 .map-tray { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .75rem 0 0; }
 
 /* Pips: spell slots and death saves */

@@ -40,6 +40,7 @@ $scene = function () use ($campaign): void {
     <li<?= $key === $campaign['turn'] ? ' class="now" aria-current="true"' : '' ?>><?= e($fighters[$key]['name']) ?> <span class="muted"><?= e($fighters[$key]['initiative']) ?></span></li>
   <?php endforeach ?>
   </ol>
+  <?php if ($myTurn) require __DIR__ . '/campaign_act.php' ?>
 </section>
 <?php endif ?>
 <?php if ($campaign['map']): // it takes most of the width of the screen, above the party and the log

@@ -70,11 +70,16 @@ Whoever starts a campaign picks one of their characters to be its GM, and a camp
 | | Players | Players with GM mode | GMs |
 | --- | --- | --- | --- |
 | See the scene, party, map and table log, send messages, roll dice | Yes | Yes | Yes |
+| Attack and cast spells in a fight | On their turn | For any character on its turn | For any character on its turn |
 | Move icons on the map | Their own, on their turn | Any | Any |
 | Upload or remove the map, run fights, change hit points, add creatures, write the scene and GM notes | | Yes | Yes |
 | Invite and remove players, choose who has GM mode or is a GM | | | Yes |
 
-A player can put their icon on the map at any time. While a fight is on, they can then move it only on their own turn. Without a fight there are no turns, so they can move it freely. CharKeeper doesn't measure distances. Creatures can be hidden, which keeps them out of everything players see.
+A player can put their icon on the map at any time. While a fight is on, they can then move it only on their own turn. Without a fight there are no turns, so they can move it freely. CharKeeper doesn't measure distances.
+
+On their turn, a player picks a target and one of their attacks or spells. They can type in what their own dice show, and CharKeeper adds the bonuses, or let CharKeeper roll. It works out the hit against the target's armor class, or the target's saving throw, then takes the damage off and spends the spell slot. It doesn't limit how often someone acts in a turn. For a spell with several targets, cast it once for each, and choose "Already spent" as the slot after the first. Creatures don't have attacks of their own yet: the GM enters the damage they do.
+
+Creatures can be hidden, which keeps them out of everything players see.
 
 Maps are JPEG, PNG or WebP pictures. The browser shrinks big ones to fit in 2 MB. A new map replaces the old one. Each map has its own token size, small, medium or large, chosen when it's uploaded or later in GM mode.
 

@@ -165,6 +165,7 @@ async function sendForm(form, data) {
     for (const el of fields(now)) {
       const sent = el.type === 'checkbox' ? el.checked === data.has(el.name) : el.value.trim() === String(data.get(el.name)).trim();
       if (!sent) continue; // typed since
+      if (el.dataset.keep !== undefined) continue; // a choice for next time too
       if (reply.base) el.defaultValue = el.value; // saved text stays in its box
       else resetField(el);
     }
