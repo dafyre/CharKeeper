@@ -45,8 +45,13 @@ page_top("$names[0] vs $names[1]", $user);
 <div class="match-up fighters">
 <?php foreach ($fighters as $i => $c): $side = $state['sides'][$i]; ?>
   <section class="panel fighter<?= $state['winner'] === null && $state['turn'] === $i ? ' active' : '' ?>">
-    <h2><?= e($c['name']) ?></h2>
-    <p class="muted"><?= e(trim("Level {$c['level']} {$c['class']}")) ?> · AC <b><?= e($c['armor_class']) ?></b></p>
+    <div class="fighter-head">
+      <?= portrait_html($c['portrait'] ?? '', $c['name']) /* encounters from before portraits have none */ ?>
+      <div>
+        <h2><?= e($c['name']) ?></h2>
+        <p class="muted"><?= e(trim("Level {$c['level']} {$c['class']}")) ?> · AC <b><?= e($c['armor_class']) ?></b></p>
+      </div>
+    </div>
     <div class="hp-numbers">
       <span class="hp-now"><?= e($side['current_hp']) ?></span>
       <span class="hp-max">/ <?= e($side['max_hp']) ?> HP</span>

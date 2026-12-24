@@ -78,6 +78,29 @@ $repeater = function (string $key, string $singular, callable $drawRow, array $b
   </fieldset>
 
   <fieldset class="panel">
+    <legend>Portrait</legend>
+    <?php $current = find_portrait($c['portrait']) ?>
+    <p id="portrait-now"><?= $current ? e($current['label']) : 'No portrait' ?></p>
+    <details class="portraits">
+      <summary>Choose a portrait</summary>
+      <label class="check"><input type="radio" name="portrait" value="" data-label="No portrait"<?= $current ? '' : ' checked' ?>> No portrait</label>
+      <?php foreach (PORTRAITS as $group => $portraits): ?>
+      <h3><?= e($group) ?></h3>
+      <div class="portrait-grid">
+        <?php foreach ($portraits as $key => $portrait): ?>
+        <label title="<?= e($portrait['label'] . ', by ' . $portrait['author']) ?>">
+          <input class="sr" type="radio" name="portrait" value="<?= e($key) ?>" data-label="<?= e($portrait['label']) ?>"<?= $key === $c['portrait'] ? ' checked' : '' ?>>
+          <img class="portrait" src="assets/portraits/<?= e($key) ?>.webp" alt="" width="320" height="320" loading="lazy">
+          <?= e($portrait['label']) ?>
+        </label>
+        <?php endforeach ?>
+      </div>
+      <?php endforeach ?>
+      <p class="muted">Art from The Battle for Wesnoth. <a href="credits.php" target="_blank">Portrait credits</a></p>
+    </details>
+  </fieldset>
+
+  <fieldset class="panel">
     <legend>Ability scores</legend>
     <div class="grid scores">
     <?php foreach (ABILITIES as $a => $label): ?>

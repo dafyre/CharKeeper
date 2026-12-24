@@ -16,6 +16,9 @@ let changed = false;
 
 form.addEventListener('input', (event) => {
   changed = true;
+  if (event.target.name === 'portrait') {
+    document.getElementById('portrait-now').textContent = event.target.dataset.label;
+  }
   const ability = event.target.name.replace(/^score_/, '');
   const output = form.querySelector(`output[data-mod="${CSS.escape(ability)}"]`);
   if (output) {

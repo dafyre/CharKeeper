@@ -34,6 +34,7 @@ CREATE TABLE characters (
     subclass         VARCHAR(60)       NOT NULL DEFAULT '',
     background       VARCHAR(60)       NOT NULL DEFAULT '',
     alignment        VARCHAR(30)       NOT NULL DEFAULT '',
+    portrait         VARCHAR(40)       NOT NULL DEFAULT '', -- a key from src/portraits.php
     level            TINYINT UNSIGNED  NOT NULL DEFAULT 1,
     xp               INT UNSIGNED      NOT NULL DEFAULT 0,
 

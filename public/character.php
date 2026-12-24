@@ -19,7 +19,8 @@ foreach ($c['spells'] as $spell) {
 
 page_top($c['name'], $user, ['times.js', 'sheet.js']);
 ?>
-<div class="title-row">
+<div class="title-row sheet-title">
+  <?= portrait_html($c['portrait'], $c['name']) ?>
   <div>
     <h1><?= e($c['name']) ?></h1>
     <p class="subtitle"><?= e(trim("Level {$c['level']} {$c['species']} {$c['class']}")) ?><?php

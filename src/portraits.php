@@ -1,0 +1,267 @@
+<?php
+declare(strict_types=1);
+
+// The portraits a character can use, with the artist and license of each one.
+// All of them come from The Battle for Wesnoth 1.18.8, https://www.wesnoth.org/,
+// and are cropped and resized from the original, which 'source' names.
+//
+// To add one: save a square WebP as public/assets/portraits/KEY.webp, then list it
+// here and in the README's credits. Only use art whose license lets you share it.
+// Keys are saved with characters, so don't rename or reuse them.
+
+const PORTRAIT_LICENSES = [
+    'GPL-2.0-or-later' => ['GPL 2 or later', 'assets/portraits/COPYING.txt'],
+    'CC-BY-SA-4.0'     => ['CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'],
+];
+const PORTRAIT_SOURCE = 'https://sourceforge.net/projects/wesnoth/files/wesnoth-1.18/wesnoth-1.18.8/';
+
+const PORTRAITS = [
+    'Humans' => [
+        'human-swordsman' => [
+            'label' => 'Human swordsman', 'author' => 'Santiago Iborra (Quellion)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/humans/swordsman-2.webp',
+        ],
+        'human-swordswoman' => [
+            'label' => 'Human swordswoman', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/campaigns/Heir_To_The_Throne/images/portraits/lisar.webp',
+        ],
+        'human-knight' => [
+            'label' => 'Human knight', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/humans/royal-warrior.webp',
+        ],
+        'human-paladin' => [
+            'label' => 'Human paladin', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/campaigns/Heir_To_The_Throne/images/portraits/moremirmu.webp',
+        ],
+        'human-commander' => [
+            'label' => 'Human commander', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/campaigns/Under_the_Burning_Suns/images/portraits/commander.webp',
+        ],
+        'human-duelist' => [
+            'label' => 'Human duelist', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/humans/duelist.webp',
+        ],
+        'human-barbarian' => [
+            'label' => 'Human barbarian', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/humans/bandit.webp',
+        ],
+        'human-ranger' => [
+            'label' => 'Human ranger', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/humans/ranger.webp',
+        ],
+        'human-falconer' => [
+            'label' => 'Human falconer', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/dunefolk/falconer.webp',
+        ],
+        'human-thief' => [
+            'label' => 'Human thief', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/humans/thief.webp',
+        ],
+        'human-rogue' => [
+            'label' => 'Human rogue', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/humans/thief+female.webp',
+        ],
+        'human-outlaw' => [
+            'label' => 'Human outlaw', 'author' => 'Kathrin Polikeit (Kitty) and Dan Gerhards (beetlenaut)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/campaigns/Secrets_of_the_Ancients/images/portraits/shynal-outlaw.webp',
+        ],
+        'human-monk' => [
+            'label' => 'Human monk', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/humans/mage-silver.webp',
+        ],
+        'human-cleric' => [
+            'label' => 'Human cleric', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/humans/mage-white+female.webp',
+        ],
+        'human-old-wizard' => [
+            'label' => 'Old human wizard', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/campaigns/Heir_To_The_Throne/images/portraits/delfador.webp',
+        ],
+        'human-fire-mage' => [
+            'label' => 'Human fire mage', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/campaigns/Under_the_Burning_Suns/images/portraits/elyssa.webp',
+        ],
+        'human-mage' => [
+            'label' => 'Human mage', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/humans/mage-red+female.webp',
+        ],
+        'human-warlock' => [
+            'label' => 'Human warlock', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/humans/dark-adept+female.webp',
+        ],
+        'human-necromancer' => [
+            'label' => 'Human necromancer', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/humans/necromancer+female.webp',
+        ],
+        'human-alchemist' => [
+            'label' => 'Human alchemist', 'author' => 'Marcus Rosén (sleepwalker)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/dunefolk/herbalist.webp',
+        ],
+    ],
+    'Elves' => [
+        'elf-warrior' => [
+            'label' => 'Elf warrior', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/elves/hero.webp',
+        ],
+        'elf-lord' => [
+            'label' => 'Elf lord', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/elves/high-lord.webp',
+        ],
+        'elf-archer' => [
+            'label' => 'Elf archer', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/elves/marksman+female.webp',
+        ],
+        'elf-ranger' => [
+            'label' => 'Elf ranger', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/elves/ranger.webp',
+        ],
+        'elf-druid' => [
+            'label' => 'Elf druid', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/elves/druid.webp',
+        ],
+        'elf-sorceress' => [
+            'label' => 'Elf sorceress', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/elves/sorceress.webp',
+        ],
+        'desert-elf-scout' => [
+            'label' => 'Desert elf scout', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/campaigns/Under_the_Burning_Suns/images/portraits/kaleh.webp',
+        ],
+        'desert-elf-hunter' => [
+            'label' => 'Desert elf hunter', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/campaigns/Under_the_Burning_Suns/images/portraits/nym.webp',
+        ],
+        'desert-elf-guard' => [
+            'label' => 'Desert elf guard', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/fighter.webp',
+        ],
+        'desert-elf-mystic' => [
+            'label' => 'Desert elf mystic', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/mystic.webp',
+        ],
+        'desert-elf-fire-singer' => [
+            'label' => 'Desert elf fire singer', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/sun_singer.webp',
+        ],
+    ],
+    'Dwarves' => [
+        'dwarf-fighter' => [
+            'label' => 'Dwarf fighter', 'author' => 'Phil Barber (thespaceinvader)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/dwarves/fighter-2.webp',
+        ],
+        'dwarf-lord' => [
+            'label' => 'Dwarf lord', 'author' => 'Phil Barber (thespaceinvader)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/dwarves/lord.webp',
+        ],
+        'dwarf-berserker' => [
+            'label' => 'Dwarf berserker', 'author' => 'Phil Barber (thespaceinvader)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/dwarves/ulfserker.webp',
+        ],
+        'dwarf-runesmith' => [
+            'label' => 'Dwarf runesmith', 'author' => 'Phil Barber (thespaceinvader)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/dwarves/runemaster.webp',
+        ],
+        'dwarf-explorer' => [
+            'label' => 'Dwarf explorer', 'author' => 'Phil Barber (thespaceinvader)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/dwarves/explorer.webp',
+        ],
+    ],
+    'Orcs, goblins and trolls' => [
+        'orc-warrior' => [
+            'label' => 'Orc warrior', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/orcs/grunt-2.webp',
+        ],
+        'orc-chieftain' => [
+            'label' => 'Orc chieftain', 'author' => 'Phil Barber (thespaceinvader) and Christian Sirviö (Girgistian)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/campaigns/Son_Of_The_Black_Eye/images/portraits/albrock.webp',
+        ],
+        'orc-shaman' => [
+            'label' => 'Orc shaman', 'author' => 'Phil Barber (thespaceinvader) and Christian Sirviö (Girgistian)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/campaigns/Son_Of_The_Black_Eye/images/portraits/orcish_shaman.webp',
+        ],
+        'goblin-spear-carrier' => [
+            'label' => 'Goblin spear carrier', 'author' => 'bera (Bora Orcal)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/goblins/impaler.webp',
+        ],
+        'goblin-herald' => [
+            'label' => 'Goblin herald', 'author' => 'bera (Bora Orcal)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/goblins/rouser-2.webp',
+        ],
+        'troll-warrior' => [
+            'label' => 'Troll warrior', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/trolls/troll-hero-alt.webp',
+        ],
+    ],
+    'Dragonfolk, lizardfolk and serpents' => [
+        'dragonfolk-champion' => [
+            'label' => 'Dragonfolk champion', 'author' => 'Phil Barber (thespaceinvader) and Christian Sirviö (Girgistian)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/drakes/flameheart.webp',
+        ],
+        'dragonfolk-warrior' => [
+            'label' => 'Dragonfolk warrior', 'author' => 'Phil Barber (thespaceinvader) and Christian Sirviö (Girgistian)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/drakes/clasher.webp',
+        ],
+        'dragonfolk-elder' => [
+            'label' => 'Dragonfolk elder', 'author' => 'Phil Barber (thespaceinvader) and Christian Sirviö (Girgistian)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/drakes/hurricane.webp',
+        ],
+        'lizardfolk-seer' => [
+            'label' => 'Lizardfolk seer', 'author' => 'Phil Barber (thespaceinvader)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/saurians/augur.webp',
+        ],
+        'serpentfolk-dancer' => [
+            'label' => 'Serpentfolk blade dancer', 'author' => 'doofus-01', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/core/images/portraits/nagas/dirkfang.webp',
+        ],
+    ],
+    'Sea, fey and beyond' => [
+        'merfolk-enchantress' => [
+            'label' => 'Merfolk enchantress', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/merfolk/enchantress.webp',
+        ],
+        'merfolk-guard' => [
+            'label' => 'Merfolk guard', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/merfolk/hoplite.webp',
+        ],
+        'fairy-queen' => [
+            'label' => 'Fairy queen', 'author' => 'Kathrin Polikeit (Kitty)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/elves/sylph.webp',
+        ],
+        'fairy-fire-dancer' => [
+            'label' => 'Fairy fire dancer', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/campaigns/The_Rise_Of_Wesnoth/images/portraits/dionli.webp',
+        ],
+        'celestial' => [
+            'label' => 'Celestial', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'CC-BY-SA-4.0',
+            'source' => 'data/campaigns/Under_the_Burning_Suns/images/portraits/eloh.webp',
+        ],
+        'treefolk' => [
+            'label' => 'Treefolk', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/woses/wose.webp',
+        ],
+        'lich' => [
+            'label' => 'Lich', 'author' => 'Emilien Rotival (LordBob)', 'license' => 'GPL-2.0-or-later',
+            'source' => 'data/core/images/portraits/undead/ancient-lich.webp',
+        ],
+    ],
+];
+
+/** Details of one portrait, or null if there is no such portrait. */
+function find_portrait(string $key): ?array
+{
+    foreach (PORTRAITS as $group) {
+        if (isset($group[$key])) {
+            return $group[$key];
+        }
+    }
+    return null;
+}
+
+/** A character's portrait, or their initial if they don't have one. Decorative: the name is always beside it. */
+function portrait_html(string $key, string $name): string
+{
+    if (find_portrait($key) === null) {
+        return '<span class="portrait" aria-hidden="true">' . e(mb_strtoupper(mb_substr($name, 0, 1))) . '</span>';
+    }
+    return '<img class="portrait" src="assets/portraits/' . e($key) . '.webp" alt="" width="320" height="320">';
+}

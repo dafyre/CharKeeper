@@ -9,6 +9,7 @@ require __DIR__ . '/http.php';
 require __DIR__ . '/session.php';
 require __DIR__ . '/auth.php';
 require __DIR__ . '/rules.php';
+require __DIR__ . '/portraits.php';
 require __DIR__ . '/characters.php';
 require __DIR__ . '/rolls.php';
 require __DIR__ . '/encounters.php';

@@ -4,6 +4,7 @@ A web app for keeping track of fifth edition D&D characters. Plain PHP, HTML, CS
 
 - **Accounts.** Each person signs in and sees only their own characters.
 - **Character sheet.** Type in ability scores, level and proficiencies. Modifiers, saves, skills, initiative, passive Perception, attack bonuses and spell save DC are worked out for you.
+- **Portraits.** Pick from 54 fantasy portraits for each character. See [Portrait credits](#portrait-credits).
 - **Play controls.** Damage, healing, temporary hit points, hit dice, death saves, spell slots, coins and long rests, all from the sheet.
 - **Roll log.** Record attack rolls, damage, saving throws and death saves. Type in what your own dice show, or let CharKeeper roll.
 - **Encounters.** Pick two of your characters and let them fight it out, turn by turn, until one drops to 0 hit points. Attacks, spells and spell slots come from their sheets, and the sheets themselves don't change.
@@ -62,3 +63,25 @@ In an encounter you play both sides, and CharKeeper doesn't limit what fits in a
 | `sql/` | The database tables, and the upgrades for older databases. |
 | `bin/` | Command-line tools. |
 | `tests/` | Checks for the game rules: `php tests/run.php` |
+
+## Portrait credits
+
+The portraits in `public/assets/portraits/` are by artists of [The Battle for Wesnoth](https://www.wesnoth.org/), a free fantasy strategy game. They were taken from [version 1.18.8](https://sourceforge.net/projects/wesnoth/files/wesnoth-1.18/wesnoth-1.18.8/), then cropped and resized for CharKeeper. The Wesnoth project doesn't endorse CharKeeper.
+
+| Artist | Portraits | License |
+| --- | --- | --- |
+| Kathrin Polikeit (Kitty) | Human swordswoman, Human barbarian, Human ranger, Human thief, Human rogue, Human monk, Human cleric, Human mage, Human warlock, Human necromancer, Elf warrior, Elf lord, Elf archer, Elf ranger, Elf druid, Merfolk enchantress, Merfolk guard, Fairy queen | GPL 2 or later |
+| Emilien Rotival (LordBob) | Human knight, Human fire mage, Desert elf scout, Desert elf hunter, Desert elf guard, Desert elf mystic, Desert elf fire singer, Celestial | CC BY-SA 4.0 |
+| Emilien Rotival (LordBob) | Human paladin, Human duelist, Old human wizard, Orc warrior, Troll warrior, Fairy fire dancer, Treefolk, Lich | GPL 2 or later |
+| Phil Barber (thespaceinvader) | Dwarf fighter, Dwarf lord, Dwarf berserker, Dwarf runesmith, Dwarf explorer, Lizardfolk seer | GPL 2 or later |
+| Phil Barber (thespaceinvader) and Christian Sirviö (Girgistian) | Orc chieftain, Orc shaman, Dragonfolk champion, Dragonfolk warrior, Dragonfolk elder | GPL 2 or later |
+| doofus-01 | Human commander, Human falconer, Serpentfolk blade dancer | CC BY-SA 4.0 |
+| bera (Bora Orcal) | Goblin spear carrier, Goblin herald | GPL 2 or later |
+| Kathrin Polikeit (Kitty) | Elf sorceress | CC BY-SA 4.0 |
+| Kathrin Polikeit (Kitty) and Dan Gerhards (beetlenaut) | Human outlaw | GPL 2 or later |
+| Marcus Rosén (sleepwalker) | Human alchemist | GPL 2 or later |
+| Santiago Iborra (Quellion) | Human swordsman | GPL 2 or later |
+
+[`src/portraits.php`](src/portraits.php) lists the artist, license and original file for every portrait, and CharKeeper shows the same credits on its Portrait credits page. Each image file also carries its artist and license.
+
+These licenses cover the portraits, not CharKeeper's code. If you share the portraits, keep the credits with them. Changed versions have to stay under the same license: [GPL 2 or later](public/assets/portraits/COPYING.txt) or [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

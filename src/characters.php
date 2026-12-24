@@ -32,7 +32,7 @@ const NUMBER_FIELDS = [
 function blank_character(): array
 {
     return [
-        'name' => '', 'species' => '', 'class' => '', 'subclass' => '', 'background' => '', 'alignment' => '',
+        'name' => '', 'species' => '', 'class' => '', 'subclass' => '', 'background' => '', 'alignment' => '', 'portrait' => '',
         'level' => 1, 'xp' => 0, 'score_str' => 10, 'score_dex' => 10, 'score_con' => 10, 'score_int' => 10,
         'score_wis' => 10, 'score_cha' => 10, 'max_hp' => 8, 'armor_class' => 10, 'speed' => 30,
         'initiative_bonus' => 0, 'hit_die' => 8, 'spell_ability' => null,
@@ -44,7 +44,7 @@ function blank_character(): array
 function list_characters(int $userId): array
 {
     return query(
-        'SELECT id, name, species, class, subclass, level, current_hp, max_hp, temp_hp, armor_class
+        'SELECT id, name, portrait, species, class, subclass, level, current_hp, max_hp, temp_hp, armor_class
          FROM characters WHERE user_id = ? ORDER BY name, id',
         [$userId]
     )->fetchAll();
@@ -123,6 +123,8 @@ function read_character_form(array $post): array
     if ($c['name'] === '') {
         $errors[] = 'Give your character a name.';
     }
+    $portrait = input('portrait', $post);
+    $c['portrait'] = find_portrait($portrait) ? $portrait : '';
     foreach (LONG_FIELDS as $field => $label) {
         $c[$field] = read_text(input($field, $post), $label, MAX_TEXT, $errors);
     }
@@ -190,7 +192,7 @@ function save_character(int $userId, ?int $id, array $c): ?int
 {
     return transaction(function () use ($userId, $id, $c): ?int {
         $values = [];
-        foreach ([...array_keys(TEXT_FIELDS), ...array_keys(LONG_FIELDS), ...array_keys(NUMBER_FIELDS), 'hit_die', 'spell_ability'] as $field) {
+        foreach ([...array_keys(TEXT_FIELDS), ...array_keys(LONG_FIELDS), ...array_keys(NUMBER_FIELDS), 'portrait', 'hit_die', 'spell_ability'] as $field) {
             $values[$field] = $c[$field];
         }
         $used = [];

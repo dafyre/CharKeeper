@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/src/rules.php';
 require dirname(__DIR__) . '/src/encounters.php';
+require dirname(__DIR__) . '/src/portraits.php';
 
 $failures = 0;
 function check(string $what, mixed $actual, mixed $expected): void
@@ -103,6 +104,17 @@ foreach (['used up' => [1, 1], 'too low' => [3, 1], 'none high enough' => [4, nu
     }
 }
 check('rested start', starting_side(['slots' => $side['slots']] + $c, true)['slots'][1]['used'], 0);
+
+$portraits = array_merge(...array_values(PORTRAITS));
+$files = array_map(fn($file) => basename($file, '.webp'), glob(dirname(__DIR__) . '/public/assets/portraits/*.webp'));
+check('every portrait image is credited', array_diff($files, array_keys($portraits)), []);
+check('every credited portrait has an image', array_diff(array_keys($portraits), $files), []);
+$credits = explode('## Portrait credits', file_get_contents(dirname(__DIR__) . '/README.md'))[1] ?? '';
+foreach ($portraits as $key => $portrait) {
+    $row = preg_quote($portrait['author'], '/') . ' \\|[^\n]*\b' . preg_quote($portrait['label'], '/') . '\b[^\n]*\\| ' . preg_quote(PORTRAIT_LICENSES[$portrait['license']][0], '/');
+    check("README credits $key", preg_match("/$row/u", $credits), 1);
+}
+check('unknown portrait', find_portrait('../../config'), null);
 
 echo $failures ? "$failures failed.\n" : "All rules checks passed.\n";
 exit($failures ? 1 : 0);
